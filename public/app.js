@@ -35,6 +35,8 @@ const price = (g) =>
 const art = (g) => (g.cover ? `<img src="${esc(g.cover)}" alt="">` : "");
 const latest = (g) => g.builds.find((b) => b.id === g.latest);
 function cta(g, b = latest(g)) {
+  if (b?.external)
+    return `<a class="btn primary" href="${esc(b.url)}" download>${icon("download")} Download v${esc(b.version)}</a>`;
   if (!b && g.downloadUrl)
     return `<a class="btn primary" href="${esc(g.downloadUrl)}" download>${icon("download")} Download setup.exe</a>`;
   if (!b && g.price)
@@ -100,7 +102,14 @@ function login(action) {
 function dashboard(g) {
   const field = (k, label, multi = false) =>
     `<label>${label}${multi ? `<textarea name="${k}">${esc(k === "shots" ? g?.shots.join("\n") : g?.[k])}</textarea>` : `<input name="${k}" value="${esc(g?.[k])}">`}</label>`;
-  return `<h2>Studio dashboard</h2><div class="actions">${games.map((x) => `<a class="btn ${g === x ? "primary" : ""}" href="#admin/${x.id}">${esc(x.title)}</a>`).join("")}<a href="#admin/new" class="btn">+ Add game</a></div><div class="grid"><form data-task="game"><h3>Game details</h3><input type="hidden" name="id" value="${g?.id || ""}">${field("title", "Title")}${field("genre", "Genre")}${field("stage", "Development stage")}<label>Price in USD · 0 for free<input type="number" step=".01" min="0" required name="price" value="${(g?.price || 0) / 100}"></label>${field("description", "Description", true)}${field("requirements", "System requirements", true)}${field("downloadUrl", "Setup download URL · public GitHub release asset")}${field("cover", "Cover image URL")}${field("shots", "Screenshots · one HTTPS URL per line", true)}${field("trailer", "Trailer · direct HTTPS MP4 URL")}<button class="primary">Save game</button></form><div>${g ? `<form data-task="upload"><h3>Publish Windows build</h3><label>Version<input required name="version" placeholder="0.1.0"></label><label>Patch notes<textarea name="notes"></textarea></label><label>Setup.exe or complete ZIP · up to 4 GiB<input type="file" accept=".zip,.exe" name="build" required></label><label><input type="checkbox" checked name="latest"> Set as latest</label><button class="primary">Upload and publish</button></form>${g.builds.map((b) => release(g, b, true)).join("")}` : ""}</div></div>`;
+  return `<h2>Studio dashboard</h2><div class="actions">${games.map((x) => `<a class="btn ${g === x ? "primary" : ""}" href="#admin/${x.id}">${esc(x.title)}</a>`).join("")}<a href="#admin/new" class="btn">+ Add game</a></div><div class="grid"><form data-task="game"><h3>Game details</h3><input type="hidden" name="id" value="${g?.id || ""}">${field("title", "Title")}${field("genre", "Genre")}${field("stage", "Development stage")}<label>Price in USD · 0 for free<input type="number" step=".01" min="0" required name="price" value="${(g?.price || 0) / 100}"></label>${field("description", "Description", true)}${field("requirements", "System requirements", true)}${field("downloadUrl", "Setup download URL · public GitHub release asset")}${field("cover", "Cover image URL")}${field("shots", "Screenshots · one HTTPS URL per line", true)}${field("trailer", "Trailer · direct HTTPS MP4 URL")}<button class="primary">Save game</button></form><div>${
+    g
+      ? `<form data-task="upload"><h3>Publish Windows build</h3><label>Version<input required name="version" placeholder="0.1.0"></label><label>Patch notes<textarea name="notes"></textarea></label><label>Setup.exe or complete ZIP · up to 4 GiB<input type="file" accept=".zip,.exe" name="build" required></label><label><input type="checkbox" checked name="latest"> Set as latest</label><button class="primary">Upload and publish</button></form>${g.builds
+          .filter((b) => !b.external)
+          .map((b) => release(g, b, true))
+          .join("")}`
+      : ""
+  }</div></div>`;
 }
 async function render() {
   dialog.close();
@@ -119,6 +128,35 @@ async function render() {
           new URL(release.url).protocol === "https:"
         ) {
           game.downloadUrl = release.url;
+          const history = Array.isArray(release.history)
+            ? release.history
+            : [release];
+          for (const item of history) {
+            if (
+              !item.version ||
+              !Number.isFinite(Date.parse(item.date)) ||
+              !Number.isFinite(item.size) ||
+              !URL.canParse(item.url) ||
+              new URL(item.url).protocol !== "https:" ||
+              game.builds.some((build) => build.version === item.version)
+            )
+              continue;
+            game.builds.push({
+              id: "external-" + item.version,
+              version: item.version,
+              date: Date.parse(item.date),
+              size: item.size,
+              notes: item.notes || "",
+              url: item.url,
+              installer: true,
+              external: true,
+              hidden: false,
+            });
+          }
+          const newest = game.builds
+            .filter((build) => !build.hidden)
+            .sort((a, b) => b.date - a.date)[0];
+          if (newest?.external) game.latest = newest.id;
         }
       }
     }
