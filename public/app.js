@@ -105,7 +105,8 @@ function aboutPage() {
   return `<section class="grid creator">
     <div>
       <h1>Jamie Tan</h1>
-      <p>Hi, I’m Jamie! I make horror games at Ashbrook Studios. I created <em>Still Open</em> in Unity.</p>
+      <p>Ashbrook Studios is fully owned and operated by Jamie Tan.</p>
+      <p>Hi, I’m Jamie! I created <em>Still Open</em> in Unity.</p>
       <p>I wanted you to get to know the regulars at Pine Ridge Market. After a few shifts, you can tell who’s going to ask about Emily’s family and who just wants to pay and go home.</p>
       <p>Then a stranger asks how long it takes you to walk home. I wanted that one question to stay with you all the way down County Road 8.</p>
       ${game ? `<a class="btn primary" href="#game/${game.id}">View Still Open ${icon("arrow")}</a>` : ""}

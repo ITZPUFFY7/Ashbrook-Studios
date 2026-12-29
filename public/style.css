@@ -364,6 +364,13 @@ footer {
   border-top: 1px solid var(--line);
   padding: 26px 0;
 }
+footer .row {
+  flex-wrap: wrap;
+}
+footer a[href="#about"] {
+  color: #f5f5f7;
+  font-weight: 600;
+}
 footer a:hover {
   color: white;
 }

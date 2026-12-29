@@ -93,7 +93,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
       'a[href="https://example.com/StillOpen-0.1.2-Setup.exe"]',
     );
     await p.unroute("**/downloads.json");
-    await p.click("footer a");
+    await p.click("footer a[href='#admin']");
     await p.fill(
       "[name=password]",
       fs.readFileSync(process.env.DATA_DIR + "/admin-key.txt", "utf8"),
