@@ -439,7 +439,7 @@ test("test checkout supports GitHub installers and uses the server price", async
   assert.equal(checkout.metadata.game, game.text);
   assert.equal(checkout.metadata.name, "checkout@example.com");
   assert.equal(checkout.success_url, process.env.ORIGIN + "/#library/paid");
-  assert.deepEqual(checkout.payment_method_types, ["card"]);
+  assert.deepEqual(checkout.allowed_payment_method_types, ["card"]);
 });
 test("checkout reports Stripe errors without exposing keys", async (t) => {
   const prototype =
