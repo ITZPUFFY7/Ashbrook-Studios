@@ -33,7 +33,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.waitForSelector("header [data-login=login]");
     await p.click(".entry");
     await p.waitForSelector(".meta");
-    if (await p.locator("[data-shot]").count() !== 6) throw Error("Expected six gallery screenshots");
+    if (await p.locator("[data-shot]").count() !== 8) throw Error("Expected eight gallery screenshots");
     await p.locator("[data-shot]").nth(2).click();
     if (!(await p.locator(".gallery-main img").getAttribute("src")).includes("shop.png")) throw Error("Gallery selection failed");
     await p.locator("[data-enlarge]").click();
@@ -46,7 +46,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
       await image.scrollIntoViewIfNeeded();
       await image.evaluate(img => img.decode());
     }
-    console.log("Six gallery images, selection, enlarged view and keyboard controls passed");
+    console.log("Eight gallery images, selection, enlarged view and keyboard controls passed");
     const olderRelease = p.locator(
       '.versions a[href*="StillOpen-0.1.2-Setup.exe"]',
     );

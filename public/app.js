@@ -301,6 +301,8 @@ const defaultScreenshots = [
   ["alarm", "Checking the cooler alarm"],
   ["porch", "The neighborhood from the front porch"],
   ["phone", "Calling for help from home"],
+  ["smile", "The smiling customer at the register"],
+  ["monitor", "Camera 04 · His spider-legged form on the security monitor"],
 ];
 function gallery(g) {
   const shots = g.shots.length
