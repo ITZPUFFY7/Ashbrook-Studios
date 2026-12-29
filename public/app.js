@@ -318,12 +318,28 @@ async function render() {
   else if (page === "history")
     body = `<a href="#game/${g.id}">← ${esc(g.title)}</a><h2>Version history</h2>${versionHistory(g)}`;
   else if (page === "game")
-    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}${g.downloadUrl ? purchaseButton(g) : ""}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · ${price(g)}</div><div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p>${g.shots.map((s) => `<img class="shot" src="${esc(s)}" alt="Game screenshot">`).join("")}</div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
+    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}${g.downloadUrl ? purchaseButton(g) : ""}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · ${price(g)}</div>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
   else body = catalog();
   $("main").innerHTML = '<div class="wrap inner">' + body + "</div>";
   if ($("#results")) filter();
 }
 
+const defaultScreenshots = [
+  ["checkout", "Working the checkout"],
+  ["stocking", "Stocking the supermarket shelves"],
+  ["night-road", "The road outside after dark"],
+  ["living-room", "Back home after the shift"],
+  ["wardrobe", "Hiding inside the wardrobe"],
+];
+function gallery(g) {
+  const shots = g.shots.length
+    ? g.shots.map((url, i) => [url, `Game screenshot ${i + 1}`])
+    : g.id == 1
+      ? defaultScreenshots.map(([name, caption]) => [`/screenshots/${name}.png`, caption])
+      : [];
+  if (!shots.length) return "";
+  return `<section class="gallery" aria-label="Game screenshots"><h2>Gallery</h2><p class="gallery-note">In-game screenshots from an unfinished build. Select a thumbnail to explore.</p><button class="gallery-main" data-enlarge aria-label="Enlarge screenshot"><img src="${esc(shots[0][0])}" alt="${esc(shots[0][1])}"></button><p class="gallery-caption" aria-live="polite">${esc(shots[0][1])}</p><div class="gallery-thumbnails">${shots.map(([url, caption], i) => `<button data-shot="${esc(url)}" data-caption="${esc(caption)}" aria-label="View ${esc(caption)}" aria-pressed="${i === 0}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join("")}</div></section>`;
+}
 function modal(html) {
   dialog.innerHTML =
     '<button class="close" aria-label="Close">×</button>' + html;
@@ -335,6 +351,18 @@ document.onclick = async (e) => {
   let d = b.dataset;
   if (b.closest(".account-popover")) b.closest("details").open = false;
   try {
+    if (d.shot) {
+      const gallery = b.closest(".gallery");
+      const image = gallery.querySelector(".gallery-main img");
+      image.src = d.shot;
+      image.alt = d.caption;
+      gallery.querySelector(".gallery-caption").textContent = d.caption;
+      gallery.querySelectorAll("[data-shot]").forEach((thumb) => thumb.setAttribute("aria-pressed", String(thumb === b)));
+    }
+    if ("enlarge" in d) {
+      const image = b.querySelector("img");
+      modal(`<figure class="gallery-expanded"><img src="${esc(image.src)}" alt="${esc(image.alt)}"><figcaption>${esc(image.alt)}</figcaption></figure>`);
+    }
     if ("switchAccount" in d || "savedAccount" in d) {
       const selected =
         "savedAccount" in d ? recentAccounts()[Number(d.savedAccount)] : null;

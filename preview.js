@@ -36,6 +36,20 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.waitForSelector("header [data-login=login]");
     await p.click(".entry");
     await p.waitForSelector(".meta");
+    if (await p.locator("[data-shot]").count() !== 5) throw Error("Expected five gallery screenshots");
+    await p.locator("[data-shot]").nth(2).click();
+    if (!(await p.locator(".gallery-main img").getAttribute("src")).includes("night-road")) throw Error("Gallery selection failed");
+    await p.locator("[data-enlarge]").click();
+    await p.locator("dialog .gallery-expanded img").waitFor({state: "visible"});
+    await p.keyboard.press("Escape");
+    await p.locator("[data-shot]").first().focus();
+    await p.keyboard.press("Enter");
+    if (await p.locator("[data-shot]").first().getAttribute("aria-pressed") !== "true") throw Error("Gallery keyboard selection failed");
+    for (const image of await p.locator(".gallery img").all()) {
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate(img => img.decode());
+    }
+    console.log("Five gallery images, selection, enlarged view and keyboard controls passed");
     const olderRelease = p.locator(
       '.versions a[href*="StillOpen-0.1.2-Setup.exe"]',
     );
