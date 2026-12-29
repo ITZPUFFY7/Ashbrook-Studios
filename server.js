@@ -38,13 +38,15 @@ if (
     .some((column) => column.name === "installer")
 )
   db.exec("ALTER TABLE builds ADD COLUMN installer INTEGER NOT NULL DEFAULT 0");
+const stillOpenDescription =
+  "Your shift isn't over yet.\n\nStill Open is a first-person supermarket horror game where an ordinary shift takes an unsettling turn. Serve customers, work the checkout, and follow your tasks as strange events interrupt the routine.\n\nPay attention to your surroundings, explore beyond the shop floor, and piece together what is happening around the store. Familiar places start to feel different when you have a reason to look more closely.\n\nThis is an unfinished alpha. The story, gameplay, and environments are still being developed, and this build contains frequent bugs, crashes, and incomplete features.";
 if (!sql("SELECT id FROM games").get())
   sql("INSERT INTO games(info) VALUES(?)").run(
     JSON.stringify({
       title: "Still Open",
       genre: "Horror",
       stage: "Unfinished Alpha",
-      description: "Still Open is a supermarket horror game in early alpha.",
+      description: stillOpenDescription,
       requirements:
         "Windows 64-bit. Hardware requirements are still being tested.",
       price: 99,
@@ -53,6 +55,9 @@ if (!sql("SELECT id FROM games").get())
       trailer: "",
     }),
   );
+sql(
+  "UPDATE games SET info=json_set(info,'$.description',?) WHERE id=1 AND json_extract(info,'$.description')=?",
+).run(stillOpenDescription, "Still Open is a supermarket horror game in early alpha.");
 db.exec(
   "UPDATE games SET info=json_set(info,'$.stage','Unfinished Alpha') WHERE id=1 AND json_extract(info,'$.stage')='Early Alpha'",
 );
