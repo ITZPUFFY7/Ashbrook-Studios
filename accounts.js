@@ -3,10 +3,7 @@ const { promisify } = require("node:util");
 const { rateLimit } = require("express-rate-limit");
 const derive = promisify(crypto.scrypt);
 
-module.exports = function accounts(
-  app,
-  { db, sql, check, sessions, signIn, revoke },
-) {
+module.exports = function accounts(app, { db, sql, check, signIn, revoke }) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS profiles(name TEXT PRIMARY KEY REFERENCES users,display_name TEXT NOT NULL DEFAULT '',username TEXT UNIQUE,email TEXT UNIQUE)",
   );
@@ -149,8 +146,7 @@ module.exports = function accounts(
       db.exec("ROLLBACK");
       throw error;
     }
-    for (const [id, session] of sessions)
-      if (session.name === q.user) sessions.delete(id);
+    sql("DELETE FROM web_sessions WHERE name=?").run(q.user);
     revoke(q.user);
     signIn(q, r, q.user);
     r.json(get(q.user));

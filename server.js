@@ -56,8 +56,11 @@ if (!sql("SELECT id FROM games").get())
 db.exec(
   "UPDATE games SET info=json_set(info,'$.stage','Unfinished Alpha') WHERE id=1 AND json_extract(info,'$.stage')='Early Alpha'",
 );
+db.exec(
+  "CREATE TABLE IF NOT EXISTS web_sessions(token_hash TEXT PRIMARY KEY,name TEXT NOT NULL,expires INTEGER NOT NULL)",
+);
+const sessionHash = (value) => (value ? digest(value).toString("hex") : "");
 const app = express(),
-  sessions = new Map(),
   stripe =
     env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_") &&
     env.STRIPE_WEBHOOK_SECRET
@@ -131,8 +134,12 @@ app.use((q, r, next) => {
     check(q.headers.origin === origin, "Wrong origin", 403);
   r.set("Cache-Control", "private, no-store");
   q.sid = q.headers.cookie?.match(/(?:^|; )sid=([a-f0-9]{64})/)?.[1];
-  let s = sessions.get(q.sid);
+  let s = sql("SELECT name,expires FROM web_sessions WHERE token_hash=?").get(
+    sessionHash(q.sid),
+  );
   if (s?.expires > Date.now()) q.user = s.name;
+  else if (s)
+    sql("DELETE FROM web_sessions WHERE token_hash=?").run(sessionHash(q.sid));
   next();
 });
 app.use(express.json({ limit: "64kb" }));
@@ -165,12 +172,16 @@ const google =
     : null;
 const cookieOptions = { httpOnly: true, sameSite: "lax", secure };
 function signIn(q, r, name) {
-  sessions.delete(q.sid);
+  sql("DELETE FROM web_sessions WHERE token_hash=?").run(sessionHash(q.sid));
   let sid = token(),
-    maxAge = name === "@admin" ? 3600000 : 86400000;
-  sessions.set(sid, { name, expires: Date.now() + maxAge });
-  for (let [id, s] of sessions) if (s.expires < Date.now()) sessions.delete(id);
-  r.cookie("sid", sid, { ...cookieOptions, maxAge });
+    maxAge = name === "@admin" ? 3600000 : 30 * 86400000;
+  sql("INSERT INTO web_sessions VALUES(?,?,?)").run(
+    sessionHash(sid),
+    name,
+    Date.now() + maxAge,
+  );
+  sql("DELETE FROM web_sessions WHERE expires<=?").run(Date.now());
+  r.cookie("sid", sid, { ...cookieOptions, path: "/", maxAge });
 }
 app.get("/auth/google", (q, r) => {
   check(google, "Google login needs configuration", 503);
@@ -241,8 +252,12 @@ app.post(
   }),
   async (q, r) => {
     let { action, name, password } = q.body;
-    sessions.delete(q.sid);
-    if (action === "logout") return r.clearCookie("sid").end();
+    if (action === "logout") {
+      sql("DELETE FROM web_sessions WHERE token_hash=?").run(
+        sessionHash(q.sid),
+      );
+      return r.clearCookie("sid", { ...cookieOptions, path: "/" }).end();
+    }
     check(
       typeof password === "string" &&
         password.length >= 12 &&
@@ -295,7 +310,6 @@ const accounts = require("./accounts")(app, {
   db,
   sql,
   check,
-  sessions,
   signIn,
   revoke: tester.revoke,
 });

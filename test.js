@@ -464,3 +464,84 @@ test("checkout reports Stripe errors without exposing keys", async (t) => {
   assert(result.text.includes("Stripe rejected"));
   assert(!result.text.includes("sk_test_secret_fixture"));
 });
+test("browser sign-in survives server reload and respects logout and expiry", async () => {
+  const player = agent();
+  await player
+    .post("/auth")
+    .send({
+      action: "register",
+      name: "remember@example.com",
+      password: "remember-test-password",
+    })
+    .expect(200);
+  const login = await player
+    .post("/auth")
+    .send({
+      action: "login",
+      name: "remember@example.com",
+      password: "remember-test-password",
+    })
+    .expect(200);
+  const cookie = login.headers["set-cookie"]
+    .find((value) => value.startsWith("sid="))
+    .split(";")[0];
+  assert(login.headers["set-cookie"][0].includes("HttpOnly"));
+  assert(login.headers["set-cookie"][0].includes("Max-Age=2592000"));
+  delete require.cache[require.resolve("./server")];
+  const restarted = require("./server");
+  const browser = () =>
+    require("supertest")
+      .agent(restarted)
+      .set("Host", "localhost:3210")
+      .set("Origin", process.env.ORIGIN)
+      .set("Cookie", cookie);
+  assert.equal(
+    (await browser().get("/api/v1/store")).body.user,
+    "remember@example.com",
+  );
+  const database = new (require("node:sqlite").DatabaseSync)(
+    path.join(dir, "store.db"),
+  );
+  const hash = require("node:crypto")
+    .createHash("sha256")
+    .update(cookie.slice(4))
+    .digest("hex");
+  assert(
+    database
+      .prepare("SELECT token_hash FROM web_sessions WHERE token_hash=?")
+      .get(hash),
+  );
+  assert.notEqual(hash, cookie.slice(4));
+  await browser()
+    .post("/auth")
+    .send({
+      action: "login",
+      name: "remember@example.com",
+      password: "incorrect-test-password",
+    })
+    .expect(401);
+  assert.equal(
+    (await browser().get("/api/v1/store")).body.user,
+    "remember@example.com",
+  );
+  await browser().post("/auth").send({ action: "logout" }).expect(200);
+  assert.equal((await browser().get("/api/v1/store")).body.user, undefined);
+  const again = await player
+    .post("/auth")
+    .send({
+      action: "login",
+      name: "remember@example.com",
+      password: "remember-test-password",
+    })
+    .expect(200);
+  const expiredCookie = again.headers["set-cookie"][0].split(";")[0];
+  database
+    .prepare("UPDATE web_sessions SET expires=? WHERE name=?")
+    .run(Date.now() - 1, "remember@example.com");
+  const expired = require("supertest")(restarted)
+    .get("/api/v1/store")
+    .set("Host", "localhost:3210")
+    .set("Cookie", expiredCookie);
+  assert.equal((await expired).body.user, undefined);
+  database.close();
+});
