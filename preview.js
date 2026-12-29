@@ -1,0 +1,82 @@
+const { chromium } = require("playwright"),
+  fs = require("fs");
+process.env.DATA_DIR = fs.mkdtempSync(
+  require("path").join(require("os").tmpdir(), "ashbrook-ui-"),
+);
+process.env.PORT = "33215";
+process.env.ORIGIN = "http://localhost:33215";
+const server = require("./server").listen(33215, "127.0.0.1");
+(async () => {
+  const browser = await chromium.launch({ channel: "msedge" });
+  try {
+    let p = await browser.newPage();
+    p.on("pageerror", (e) => console.log(e.message));
+    p.setDefaultTimeout(4000);
+    await p.goto("http://localhost:33215");
+    for (let width of [1360, 390]) {
+      await p.setViewportSize({ width, height: 900 });
+      await p.waitForSelector("h1");
+      await p.evaluate(() => document.fonts.ready);
+      await p.screenshot({
+        path: process.env.TEMP + "/store" + width + ".jpg",
+      });
+      console.log(await p.evaluate(() => document.documentElement.scrollWidth));
+    }
+    await p.click('[data-filter="1"]');
+    await p.waitForSelector(".none");
+    await p.click('[data-filter="0"]');
+    await p.click("header button");
+    await p.click("[data-login=register]");
+    await p.fill("dialog input[type=email]", "example@example.com");
+    await p.fill("dialog input[type=password]", "example-password-test");
+    await p.click("dialog .primary");
+    await p.waitForSelector("[data-login=logout]");
+    await p.click("[data-login=logout]");
+    await p.waitForSelector("header [data-login=login]");
+    await p.click(".entry");
+    await p.waitForSelector(".meta");
+    await p.click("footer a");
+    await p.fill(
+      "[name=password]",
+      fs.readFileSync(process.env.DATA_DIR + "/admin-key.txt", "utf8"),
+    );
+    await p.click("form button");
+    await p.waitForSelector("[name=build]");
+    console.log(
+      "dashboard",
+      await p.evaluate(() => document.documentElement.scrollWidth),
+    );
+    await p.fill(
+      'form[data-task="tester"] input[type=email]',
+      "example@example.com",
+    );
+    p.once("dialog", (d) => d.accept());
+    await p.click('form[data-task="tester"] button');
+    await p.waitForSelector('form[data-task="tester"] button:enabled');
+    await p.click('[href="#admin/new"]');
+    await p.waitForSelector("[name=title]");
+    await p.click("[data-login=logout]");
+    await p.waitForSelector(".entry");
+    const deviceRequest = (action, body) =>
+      fetch(process.env.ORIGIN + "/device/" + action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const device = await deviceRequest("start", {}).then((r) => r.json());
+    await p.goto(process.env.ORIGIN + "/#connect");
+    await p.fill("main input[type=email]", "example@example.com");
+    await p.fill("main input[type=password]", "example-password-test");
+    await p.click("main .primary");
+    await p.fill("[name=code]", device.code);
+    await p.click("main .primary");
+    await p.waitForSelector("text=Game connected");
+    const session = await deviceRequest("poll", device);
+    if (!session.ok || !(await session.json()).ticket)
+      throw Error("Pair failed");
+    console.log("Browser pairing passed");
+  } finally {
+    server.close();
+    await browser.close();
+  }
+})();

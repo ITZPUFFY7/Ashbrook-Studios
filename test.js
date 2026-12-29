@@ -1,0 +1,202 @@
+const fs = require("fs"),
+  path = require("path"),
+  test = require("node:test"),
+  assert = require("node:assert/strict");
+const dir = (process.env.DATA_DIR = fs.mkdtempSync(
+  path.join(require("os").tmpdir(), "store-"),
+));
+process.env.ORIGIN = "http://localhost:3210";
+process.env.PORT = "3210";
+process.env.STRIPE_SECRET_KEY = "sk_test_mock";
+process.env.STRIPE_WEBHOOK_SECRET = "mock";
+process.env.GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com";
+process.env.GOOGLE_CLIENT_SECRET = "mock";
+const app = require("./server"),
+  agent = () =>
+    require("supertest")
+      .agent(app)
+      .set("Host", "localhost:3210")
+      .set("Origin", process.env.ORIGIN);
+test("release and entitlement flow", async () => {
+  let a = agent(),
+    p = agent(),
+    z = new (require("adm-zip"))();
+  for (let name of ["Game.exe", "Game_Data/test", "UnityPlayer.dll"])
+    z.addFile(name, Buffer.from("fixture"));
+  await p.post("/manage/game").send({}).expect(403);
+  await a
+    .post("/auth")
+    .send({
+      action: "admin",
+      password: fs.readFileSync(path.join(dir, "admin-key.txt"), "utf8"),
+    })
+    .expect(200);
+  const upload = (v, b = z.toBuffer()) =>
+    a
+      .post("/manage/upload/1")
+      .field("version", v)
+      .field("latest", "on")
+      .attach("build", b, "game.zip");
+  await a
+    .post("/manage/game")
+    .send({ id: 1, title: "A", price: 0 })
+    .expect(200);
+  await upload("bad", Buffer.from("bad")).expect(400);
+  await upload("1").expect(200);
+  await upload("1").expect(400);
+  await p.get("/download/1").expect(200);
+  await a
+    .post("/manage/game")
+    .send({ id: 1, title: "A", price: 99 })
+    .expect(200);
+  await a.post("/manage/game").send({ title: "B", price: 199 }).expect(200);
+  await p
+    .post("/auth")
+    .send({
+      name: "tester@example.com",
+      password: "abcxyz123456789",
+      action: "register",
+    })
+    .expect(200);
+  await p.get("/download/1").expect(403);
+  let payload = JSON.stringify({
+    object: "event",
+    livemode: false,
+    type: "checkout.session.completed",
+    data: {
+      object: {
+        id: "fixture",
+        currency: "usd",
+        amount_total: 99,
+        payment_status: "paid",
+        metadata: {
+          store: process.env.ORIGIN,
+          game: "1",
+          price: "99",
+          name: "tester@example.com",
+        },
+      },
+    },
+  });
+  let sig = require("stripe")("sk_test_mock").webhooks.generateTestHeaderString(
+    { payload, secret: "mock" },
+  );
+  for (let s of ["bad", sig, sig])
+    await p
+      .post("/webhook")
+      .set("stripe-signature", s)
+      .type("json")
+      .send(payload)
+      .expect(s === "bad" ? 400 : 200);
+  await upload("2").expect(200);
+  await p.get("/download/3").expect(200);
+  await agent().get("/download/3").expect(403);
+  await a.post("/manage/build/1").send({ action: "hide" }).expect(200);
+  await p.get("/download/1").expect(404);
+  let { games } = (await p.get("/api/v1/store")).body;
+  assert.equal(games.length, 2);
+  assert.equal(games[0].latest, 3);
+  assert.equal(games[0].builds.length, 1);
+});
+test("Google login redirect and invalid state", async () => {
+  const a = agent();
+  await a
+    .get("/auth/google/callback?code=x&state=invalid")
+    .expect("Location", "/#library/error");
+  const start = await a.get("/auth/google").expect(302);
+  const uri = new URL(start.headers.location);
+  assert.equal(uri.hostname, "accounts.google.com");
+  assert.equal(uri.searchParams.get("code_challenge_method"), "S256");
+});
+test("Google callback creates only player sessions", async (t) => {
+  const proto = require("google-auth-library").OAuth2Client.prototype;
+  t.mock.method(proto, "getToken", async () => ({
+    tokens: { id_token: "fixture" },
+  }));
+  let verified = false;
+  t.mock.method(proto, "verifyIdToken", async () => ({
+    getPayload: () => ({
+      sub: "123456",
+      email: "test@example.com",
+      email_verified: verified,
+    }),
+  }));
+  const a = agent();
+  for (const ok of [false, true, true]) {
+    verified = ok;
+    const start = await a.get("/auth/google").expect(302);
+    const state = new URL(start.headers.location).searchParams.get("state");
+    await a
+      .get("/auth/google/callback?code=x&state=" + state)
+      .expect("Location", ok ? "/#library" : "/#library/error");
+    assert.equal(
+      (await a.get("/api/v1/store")).body.user,
+      ok ? "Google player" : undefined,
+    );
+    await a.post("/manage/game").send({}).expect(403);
+  }
+});
+test("Still Open alpha ownership and cloud save separation", async () => {
+  const admin = agent(),
+    a = agent(),
+    b = agent(),
+    password = "fixture-password-long";
+  await admin
+    .post("/auth")
+    .send({
+      action: "admin",
+      password: fs.readFileSync(path.join(dir, "admin-key.txt"), "utf8"),
+    })
+    .expect(200);
+  for (let [i, client] of [a, b].entries()) {
+    const name = "player" + i + "@example.com";
+    await client
+      .post("/auth")
+      .send({ action: "register", name, password })
+      .expect(200);
+    const { code } = (await client.post("/device/start").send({})).body;
+    await client.post("/connect").send({ code }).expect(403);
+    await admin.post("/manage/tester").send({ name }).expect(200);
+  }
+  async function pair(client) {
+    const pair = (await agent().post("/device/start").send({})).body;
+    await agent()
+      .post("/device/poll")
+      .send({ ...pair, secret: "wrong" })
+      .expect(403);
+    await client.post("/connect").send({ code: pair.code }).expect(200);
+    const state = (await agent().post("/device/poll").send(pair).expect(200))
+      .body;
+    await agent().post("/device/poll").send(pair).expect(403);
+    return state;
+  }
+  const first = await pair(a),
+    entries = [{ key: "StillOpen.Checkpoint", value: "one" }];
+  const save = () =>
+    agent()
+      .post("/device/save")
+      .set("Authorization", "Bearer " + first.ticket)
+      .send({ revision: 0, entries });
+  await save().expect(200);
+  await save().expect(409);
+  assert.deepEqual((await pair(b)).entries, []);
+  assert.deepEqual((await pair(a)).entries, entries);
+  await admin
+    .post("/manage/tester")
+    .send({ name: "player0@example.com", remove: true })
+    .expect(200);
+  await save().expect(403);
+  const setup = Buffer.from("MZfixtureNullsoftInst");
+  await admin
+    .post("/manage/upload/1")
+    .field("version", "3")
+    .field("latest", "on")
+    .attach("build", setup, "StillOpen-Setup.exe")
+    .expect(200);
+  const id = (await b.get("/api/v1/store")).body.games[0].latest;
+  await b
+    .get("/download/" + id)
+    .expect("Content-Disposition", /Setup.exe/)
+    .expect(200);
+  await a.get("/download/" + id).expect(403);
+});

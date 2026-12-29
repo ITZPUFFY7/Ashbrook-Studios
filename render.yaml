@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: ashbrook-studios
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "26.13.1"
+      - key: DATA_DIR
+        value: /var/data/ashbrook
+    disk:
+      name: ashbrook-data
+      mountPath: /var/data
+      sizeGB: 5
