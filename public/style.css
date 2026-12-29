@@ -311,7 +311,7 @@ footer {
   object-fit: contain;
 }
 .gallery-caption { margin: 12px 0 18px; font-size: 14px; }
-.gallery-thumbnails { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.gallery-thumbnails { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .gallery-thumbnails button { height: auto; padding: 3px; border: 2px solid transparent; border-radius: 10px; background: #1c1c1e; overflow: hidden; }
 .gallery-thumbnails button[aria-pressed="true"] { border-color: #2997ff; }
 .gallery-thumbnails img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
@@ -809,3 +809,5 @@ dialog {
     font-size: 12px;
   }
 }
+
+@media (max-width: 650px) { .gallery-thumbnails { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

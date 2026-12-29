@@ -33,9 +33,9 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.waitForSelector("header [data-login=login]");
     await p.click(".entry");
     await p.waitForSelector(".meta");
-    if (await p.locator("[data-shot]").count() !== 5) throw Error("Expected five gallery screenshots");
+    if (await p.locator("[data-shot]").count() !== 6) throw Error("Expected six gallery screenshots");
     await p.locator("[data-shot]").nth(2).click();
-    if (!(await p.locator(".gallery-main img").getAttribute("src")).includes("night-road")) throw Error("Gallery selection failed");
+    if (!(await p.locator(".gallery-main img").getAttribute("src")).includes("shop.png")) throw Error("Gallery selection failed");
     await p.locator("[data-enlarge]").click();
     await p.locator("dialog .gallery-expanded img").waitFor({state: "visible"});
     await p.keyboard.press("Escape");
@@ -46,7 +46,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
       await image.scrollIntoViewIfNeeded();
       await image.evaluate(img => img.decode());
     }
-    console.log("Five gallery images, selection, enlarged view and keyboard controls passed");
+    console.log("Six gallery images, selection, enlarged view and keyboard controls passed");
     const olderRelease = p.locator(
       '.versions a[href*="StillOpen-0.1.2-Setup.exe"]',
     );
