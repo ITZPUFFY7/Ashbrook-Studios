@@ -43,7 +43,7 @@ if (!sql("SELECT id FROM games").get())
     JSON.stringify({
       title: "Still Open",
       genre: "Horror",
-      stage: "Early Alpha",
+      stage: "Unfinished Alpha",
       description: "Still Open is a supermarket horror game in early alpha.",
       requirements:
         "Windows 64-bit. Hardware requirements are still being tested.",
@@ -53,6 +53,9 @@ if (!sql("SELECT id FROM games").get())
       trailer: "",
     }),
   );
+db.exec(
+  "UPDATE games SET info=json_set(info,'$.stage','Unfinished Alpha') WHERE id=1 AND json_extract(info,'$.stage')='Early Alpha'",
+);
 const app = express(),
   sessions = new Map(),
   stripe =

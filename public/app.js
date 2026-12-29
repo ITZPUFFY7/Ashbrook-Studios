@@ -299,7 +299,7 @@ async function render() {
   else if (page === "history")
     body = `<a href="#game/${g.id}">← ${esc(g.title)}</a><h2>Version history</h2>${feed([g])}`;
   else if (page === "game")
-    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · ${price(g)}</div><div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2><p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p>${g.shots.map((s) => `<img class="shot" src="${esc(s)}" alt="Game screenshot">`).join("")}</div><div><h2>Version history</h2>${feed([g])}</div></div>`;
+    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · ${price(g)}</div><div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p>${g.shots.map((s) => `<img class="shot" src="${esc(s)}" alt="Game screenshot">`).join("")}</div><div><h2>Version history</h2>${feed([g])}</div></div>`;
   else body = catalog();
   $("main").innerHTML = '<div class="wrap inner">' + body + "</div>";
   if ($("#results")) filter();
