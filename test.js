@@ -393,3 +393,51 @@ test("profile and credential changes preserve ownership and saves", async () => 
   );
   database.close();
 });
+test("test checkout supports GitHub installers and uses the server price", async (t) => {
+  const prototype =
+    require("stripe")("sk_test_fixture").checkout.sessions.constructor
+      .prototype;
+  let checkout;
+  t.mock.method(prototype, "create", async (options) => {
+    checkout = options;
+    return { url: "https://checkout.stripe.com/c/pay/fixture" };
+  });
+  const admin = agent(),
+    player = agent();
+  await admin
+    .post("/auth")
+    .send({
+      action: "admin",
+      password: fs.readFileSync(path.join(dir, "admin-key.txt"), "utf8"),
+    })
+    .expect(200);
+  const game = await admin
+    .post("/manage/game")
+    .send({
+      title: "Checkout fixture",
+      price: 99,
+      downloadUrl: "https://example.com/fixture.exe",
+    })
+    .expect(200);
+  await agent()
+    .post("/buy/" + game.text)
+    .send({ price: 1 })
+    .expect(400);
+  await player
+    .post("/auth")
+    .send({
+      action: "register",
+      name: "checkout@example.com",
+      password: "checkout-test-password",
+    })
+    .expect(200);
+  await player
+    .post("/buy/" + game.text)
+    .send({ price: 1 })
+    .expect(200);
+  assert.equal(checkout.line_items[0].price_data.unit_amount, 99);
+  assert.equal(checkout.metadata.game, game.text);
+  assert.equal(checkout.metadata.name, "checkout@example.com");
+  assert.equal(checkout.success_url, process.env.ORIGIN + "/#library/paid");
+  assert.deepEqual(checkout.payment_method_types, ["card"]);
+});

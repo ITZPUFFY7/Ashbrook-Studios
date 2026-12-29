@@ -340,12 +340,24 @@ app.get("/download/:id", (q, r) => {
 });
 app.post("/buy/:id", async (q, r) => {
   let g = game(q.params.id);
+  let publicDownload = g.downloadUrl;
+  try {
+    publicDownload ||= JSON.parse(
+      fs.readFileSync(path.join(__dirname, "public", "downloads.json"), "utf8"),
+    )[String(g.id)]?.url;
+  } catch {
+    // Managed releases remain available without the optional download file.
+  }
+  const externalRelease =
+    typeof publicDownload === "string" &&
+    URL.canParse(publicDownload) &&
+    new URL(publicDownload).protocol === "https:";
   check(
     stripe &&
       q.user &&
       q.user !== "@admin" &&
       g.price &&
-      g.latest &&
+      (g.latest || externalRelease) &&
       !owned(q, g.id),
     "Checkout unavailable",
   );
