@@ -7,8 +7,6 @@ const dir = (process.env.DATA_DIR = fs.mkdtempSync(
 ));
 process.env.ORIGIN = "http://localhost:3210";
 process.env.PORT = "3210";
-process.env.STRIPE_SECRET_KEY = "sk_test_mock";
-process.env.STRIPE_WEBHOOK_SECRET = "mock";
 process.env.GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com";
 process.env.GOOGLE_CLIENT_SECRET = "mock";
 const app = require("./server"),
@@ -17,7 +15,7 @@ const app = require("./server"),
       .agent(app)
       .set("Host", "localhost:3210")
       .set("Origin", process.env.ORIGIN);
-test("release and entitlement flow", async () => {
+test("release and free download flow", async () => {
   let a = agent(),
     p = agent(),
     z = new (require("adm-zip"))();
@@ -37,19 +35,13 @@ test("release and entitlement flow", async () => {
       .field("version", v)
       .field("latest", "on")
       .attach("build", b, "game.zip");
-  await a
-    .post("/manage/game")
-    .send({ id: 1, title: "A", price: 0 })
-    .expect(200);
+  await a.post("/manage/game").send({ id: 1, title: "A" }).expect(200);
   await upload("bad", Buffer.from("bad")).expect(400);
   await upload("1").expect(200);
   await upload("1").expect(400);
   await p.get("/download/1").expect(200);
-  await a
-    .post("/manage/game")
-    .send({ id: 1, title: "A", price: 99 })
-    .expect(200);
-  await a.post("/manage/game").send({ title: "B", price: 199 }).expect(200);
+  await a.post("/manage/game").send({ id: 1, title: "A" }).expect(200);
+  await a.post("/manage/game").send({ title: "B" }).expect(200);
   await p
     .post("/auth")
     .send({
@@ -58,39 +50,10 @@ test("release and entitlement flow", async () => {
       action: "register",
     })
     .expect(200);
-  await p.get("/download/1").expect(403);
-  let payload = JSON.stringify({
-    object: "event",
-    livemode: false,
-    type: "checkout.session.completed",
-    data: {
-      object: {
-        id: "fixture",
-        currency: "usd",
-        amount_total: 99,
-        payment_status: "paid",
-        metadata: {
-          store: process.env.ORIGIN,
-          game: "1",
-          price: "99",
-          name: "tester@example.com",
-        },
-      },
-    },
-  });
-  let sig = require("stripe")("sk_test_mock").webhooks.generateTestHeaderString(
-    { payload, secret: "mock" },
-  );
-  for (let s of ["bad", sig, sig])
-    await p
-      .post("/webhook")
-      .set("stripe-signature", s)
-      .type("json")
-      .send(payload)
-      .expect(s === "bad" ? 400 : 200);
+  await p.get("/download/1").expect(200);
   await upload("2").expect(200);
   await p.get("/download/3").expect(200);
-  await agent().get("/download/3").expect(403);
+  await agent().get("/download/3").expect(200);
   await a.post("/manage/build/1").send({ action: "hide" }).expect(200);
   await p.get("/download/1").expect(404);
   let { games } = (await p.get("/api/v1/store")).body;
@@ -136,13 +99,6 @@ test("Google callback creates only player sessions", async (t) => {
     await a.post("/manage/game").send({}).expect(403);
   }
   const pair = (await agent().post("/device/start").send({})).body;
-  await a.post("/connect").send({ code: pair.code }).expect(403);
-  const previousTesters = process.env.ALPHA_TESTERS;
-  t.after(() => {
-    if (previousTesters === undefined) delete process.env.ALPHA_TESTERS;
-    else process.env.ALPHA_TESTERS = previousTesters;
-  });
-  process.env.ALPHA_TESTERS = "test@example.com";
   await a
     .post("/account/profile")
     .send({ displayName: "Google tester", username: "google_tester" })
@@ -161,7 +117,7 @@ test("Google callback creates only player sessions", async (t) => {
   const approved = (await agent().post("/device/poll").send(pair)).body;
   assert.match(approved.ticket, /^[a-f0-9]{64}$/);
 });
-test("Still Open alpha ownership and cloud save separation", async () => {
+test("Still Open free access and cloud save separation", async () => {
   const admin = agent(),
     a = agent(),
     b = agent(),
@@ -179,9 +135,6 @@ test("Still Open alpha ownership and cloud save separation", async () => {
       .post("/auth")
       .send({ action: "register", name, password })
       .expect(200);
-    const { code } = (await client.post("/device/start").send({})).body;
-    await client.post("/connect").send({ code }).expect(403);
-    await admin.post("/manage/tester").send({ name }).expect(200);
   }
   async function pair(client) {
     const pair = (await agent().post("/device/start").send({})).body;
@@ -219,11 +172,6 @@ test("Still Open alpha ownership and cloud save separation", async () => {
   await save().expect(409);
   assert.deepEqual((await pair(b)).entries, []);
   assert.deepEqual((await pair(a)).entries, entries);
-  await admin
-    .post("/manage/tester")
-    .send({ name: "player0@example.com", remove: true })
-    .expect(200);
-  await save().expect(403);
   const setup = Buffer.from("MZfixtureNullsoftInst");
   await admin
     .post("/manage/upload/1")
@@ -236,7 +184,7 @@ test("Still Open alpha ownership and cloud save separation", async () => {
     .get("/download/" + id)
     .expect("Content-Disposition", /Setup.exe/)
     .expect(200);
-  await a.get("/download/" + id).expect(403);
+  await a.get("/download/" + id).expect(200);
 });
 
 test("activation survives server reload and signout revokes cloud access", async () => {
@@ -254,7 +202,6 @@ test("activation survives server reload and signout revokes cloud access", async
     .post("/auth")
     .send({ action: "register", name, password: "offline-fixture-password" })
     .expect(200);
-  await admin.post("/manage/tester").send({ name }).expect(200);
   const pair = (await agent().post("/device/start").send({})).body;
   await player.post("/connect").send({ code: pair.code }).expect(200);
   const activation = (await agent().post("/device/poll").send(pair)).body;
@@ -291,7 +238,7 @@ test("activation survives server reload and signout revokes cloud access", async
   await authorized().send({}).expect(403);
 });
 
-test("profile and credential changes preserve ownership and saves", async () => {
+test("profile and credential changes preserve saves", async () => {
   const request = () =>
     require("supertest")
       .agent(app)
@@ -320,9 +267,6 @@ test("profile and credential changes preserve ownership and saves", async () => 
     .expect(200);
   const { DatabaseSync } = require("node:sqlite");
   const database = new DatabaseSync(path.join(dir, "store.db"));
-  database
-    .prepare("INSERT INTO purchases VALUES(?,?,?)")
-    .run(name, 1, "settings-fixture");
   database
     .prepare("INSERT INTO progress(name,data) VALUES(?,?)")
     .run(
@@ -363,7 +307,6 @@ test("profile and credential changes preserve ownership and saves", async () => 
   const state = (await a.get("/api/v1/store")).body;
   assert.equal(state.account.email, "new@example.com");
   assert.equal(state.account.username, "jamie_test");
-  assert.equal(state.games[0].owned, true);
   assert.equal((await other.get("/api/v1/store")).body.user, undefined);
   await request()
     .post("/device/state")
@@ -400,82 +343,7 @@ test("profile and credential changes preserve ownership and saves", async () => 
     )[0].value,
     "saved",
   );
-  assert.equal(
-    database.prepare("SELECT name FROM purchases WHERE name=?").get(name).name,
-    name,
-  );
   database.close();
-});
-test("test checkout supports GitHub installers and uses the server price", async (t) => {
-  const prototype =
-    require("stripe")("sk_test_fixture").checkout.sessions.constructor
-      .prototype;
-  let checkout;
-  t.mock.method(prototype, "create", async (options) => {
-    checkout = options;
-    return { url: "https://checkout.stripe.com/c/pay/fixture" };
-  });
-  const admin = agent(),
-    player = agent();
-  await admin
-    .post("/auth")
-    .send({
-      action: "admin",
-      password: fs.readFileSync(path.join(dir, "admin-key.txt"), "utf8"),
-    })
-    .expect(200);
-  const game = await admin
-    .post("/manage/game")
-    .send({
-      title: "Checkout fixture",
-      price: 99,
-      downloadUrl: "https://example.com/fixture.exe",
-    })
-    .expect(200);
-  await agent()
-    .post("/buy/" + game.text)
-    .send({ price: 1 })
-    .expect(400);
-  await player
-    .post("/auth")
-    .send({
-      action: "register",
-      name: "checkout@example.com",
-      password: "checkout-test-password",
-    })
-    .expect(200);
-  await player
-    .post("/buy/" + game.text)
-    .send({ price: 1 })
-    .expect(200);
-  assert.equal(checkout.line_items[0].price_data.unit_amount, 99);
-  assert.equal(checkout.metadata.game, game.text);
-  assert.equal(checkout.metadata.name, "checkout@example.com");
-  assert.equal(checkout.success_url, process.env.ORIGIN + "/#library/paid");
-  assert.deepEqual(checkout.allowed_payment_method_types, ["card"]);
-});
-test("checkout reports Stripe errors without exposing keys", async (t) => {
-  const prototype =
-    require("stripe")("sk_test_fixture").checkout.sessions.constructor
-      .prototype;
-  const player = agent();
-  await player
-    .post("/auth")
-    .send({
-      action: "register",
-      name: "error-report@example.com",
-      password: "error-report-password",
-    })
-    .expect(200);
-  t.mock.method(prototype, "create", async () => {
-    throw Object.assign(
-      Error("Invalid API Key provided: sk_test_secret_fixture"),
-      { type: "StripeAuthenticationError" },
-    );
-  });
-  const result = await player.post("/buy/1").send({}).expect(502);
-  assert(result.text.includes("Stripe rejected"));
-  assert(!result.text.includes("sk_test_secret_fixture"));
 });
 test("browser sign-in survives server reload and respects logout and expiry", async () => {
   const player = agent();

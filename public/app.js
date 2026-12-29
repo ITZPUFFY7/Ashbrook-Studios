@@ -16,7 +16,7 @@ const icons = {
 };
 const icon = (k) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}" ${k === "windows" ? 'fill="currentColor" stroke="none"' : ""}/></svg>`;
-let games, user, account, google, checkout, admin, page, id;
+let games, user, account, google, admin, page, id;
 function recentAccounts() {
   try {
     const saved = JSON.parse(localStorage.getItem("ashbrook.accounts") || "[]");
@@ -86,41 +86,26 @@ async function post(url, data) {
   if (!r.ok) throw Error(t);
   return t;
 }
-const price = (g) =>
-  g.owned ? "Owned" : g.price ? "$" + (g.price / 100).toFixed(2) : "Free";
 const art = (g) => (g.cover ? `<img src="${esc(g.cover)}" alt="">` : "");
 const latest = (g) => g.builds.find((b) => b.id === g.latest);
-function purchaseButton(g) {
-  return checkout && g.price && !g.owned
-    ? `<button class="primary" data-buy="${g.id}">Buy ${price(g)} · Test mode</button>`
-    : "";
-}
 function cta(g, b = latest(g)) {
   if (b?.external)
     return `<a class="btn primary" href="${esc(b.url)}" download>${icon("download")} Download v${esc(b.version)}</a>`;
   if (!b && g.downloadUrl)
     return `<a class="btn primary" href="${esc(g.downloadUrl)}" download>${icon("download")} Download setup.exe</a>`;
-  if (!b && g.price)
-    return `<span class="tag">Launch price · ${price(g)}</span>`;
   if (!b) return '<span class="tag">First build pending</span>';
-  if (!g.price || g.owned)
-    return `<a class="btn primary" href="/download/${b.id}">${icon("download")} Download v${esc(b.version)}</a>`;
-  if (!checkout) return `<span class="tag">Sales paused · ${price(g)}</span>`;
-  return `<button class="primary" data-buy="${g.id}">Buy ${price(g)} · Test mode</button>`;
+  return `<a class="btn primary" href="/download/${b.id}">${icon("download")} Download v${esc(b.version)}</a>`;
 }
 function card(g) {
-  return `<a class="entry" href="#game/${g.id}"><div>${art(g)}<div><h3>${esc(g.title)}</h3><small>${esc(g.genre)}</small></div></div><span>${icon("windows")} Windows</span><span>${esc(g.stage)} ${latest(g) ? "· v" + esc(latest(g).version) : ""}</span><em>${price(g)}</em><span class="go">›</span></a>`;
+  return `<a class="entry" href="#game/${g.id}"><div>${art(g)}<div><h3>${esc(g.title)}</h3><small>${esc(g.genre)}</small></div></div><span>${icon("windows")} Windows</span><span>${esc(g.stage)} ${latest(g) ? "· v" + esc(latest(g).version) : ""}</span><em>Free to play</em><span class="go">›</span></a>`;
 }
 function catalog() {
-  return `<div class="intro"><h1>Game library</h1><label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Search games" aria-label="Search games"></label></div><div class="tools"><div class="switch">${["All games", "Free", "Paid"].map((v, i) => `<button data-filter="${i}" aria-pressed="${i === 0}">${v}</button>`).join("")}</div><small id="total"></small></div><section class="list"><div class="head"><span>Game</span><span>Platform</span><span>Release</span><span>Price</span></div><div id="results"></div></section>`;
+  return `<div class="intro"><h1>Game library</h1><label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Search games" aria-label="Search games"></label></div><div class="tools"><small id="total"></small></div><section class="list"><div class="head"><span>Game</span><span>Platform</span><span>Release</span><span>Access</span></div><div id="results"></div></section>`;
 }
 function filter() {
-  let s = $(".search input").value.toLowerCase(),
-    i = $("[aria-pressed=true]").dataset.filter;
-  let rows = games.filter(
-    (g) =>
-      (g.title + " " + g.genre).toLowerCase().includes(s) &&
-      (i === "0" || (i === "1" ? g.price === 0 : g.price > 0)),
+  const s = $(".search input").value.toLowerCase();
+  let rows = games.filter((g) =>
+    (g.title + " " + g.genre).toLowerCase().includes(s),
   );
   $("#total").textContent =
     rows.length + (rows.length === 1 ? " game" : " games");
@@ -131,13 +116,6 @@ function filter() {
 document.oninput = (e) => {
   if (e.target.type === "search") filter();
 };
-document.addEventListener("click", (e) => {
-  if (e.target.dataset.filter) {
-    $("[aria-pressed=true]").setAttribute("aria-pressed", "false");
-    e.target.setAttribute("aria-pressed", "true");
-    filter();
-  }
-});
 
 function release(g, b, manage = false) {
   return `<article><div class="row"><h3>${esc(g.title)} · v${esc(b.version)}</h3>${b.id === g.latest ? "<strong>Latest</strong>" : b.hidden ? "Hidden" : ""}</div><small>${new Date(b.date).toLocaleString()} · ${(b.size / 1048576).toFixed(2)} MB · Windows ${b.installer ? "installer (.exe)" : "ZIP"}</small><p>${esc(b.notes)}</p>${manage ? `<div class="actions">${["notes", ...(b.hidden ? ["restore", "delete"] : b.id === g.latest ? [] : ["latest", "hide"])].map((a) => `<button data-build="${b.id}" data-action="${a}">${a === "latest" ? "Make latest" : a === "notes" ? "Edit notes" : a}</button>`).join("")}</div>` : cta(g, b)}</article>`;
@@ -177,7 +155,7 @@ function login(action) {
 function dashboard(g) {
   const field = (k, label, multi = false) =>
     `<label>${label}${multi ? `<textarea name="${k}">${esc(k === "shots" ? g?.shots.join("\n") : g?.[k])}</textarea>` : `<input name="${k}" value="${esc(g?.[k])}">`}</label>`;
-  return `<h2>Studio dashboard</h2><div class="actions">${games.map((x) => `<a class="btn ${g === x ? "primary" : ""}" href="#admin/${x.id}">${esc(x.title)}</a>`).join("")}<a href="#admin/new" class="btn">+ Add game</a></div><div class="grid"><form data-task="game"><h3>Game details</h3><input type="hidden" name="id" value="${g?.id || ""}">${field("title", "Title")}${field("genre", "Genre")}${field("stage", "Development stage")}<label>Price in USD · 0 for free<input type="number" step=".01" min="0" required name="price" value="${(g?.price || 0) / 100}"></label>${field("description", "Description", true)}${field("requirements", "System requirements", true)}${field("downloadUrl", "Setup download URL · public GitHub release asset")}${field("cover", "Cover image URL")}${field("shots", "Screenshots · one HTTPS URL per line", true)}${field("trailer", "Trailer · direct HTTPS MP4 URL")}<button class="primary">Save game</button></form><div>${
+  return `<h2>Studio dashboard</h2><div class="actions">${games.map((x) => `<a class="btn ${g === x ? "primary" : ""}" href="#admin/${x.id}">${esc(x.title)}</a>`).join("")}<a href="#admin/new" class="btn">+ Add game</a></div><div class="grid"><form data-task="game"><h3>Game details</h3><input type="hidden" name="id" value="${g?.id || ""}">${field("title", "Title")}${field("genre", "Genre")}${field("stage", "Development stage")}${field("description", "Description", true)}${field("requirements", "System requirements", true)}${field("downloadUrl", "Setup download URL · public GitHub release asset")}${field("cover", "Cover image URL")}${field("shots", "Screenshots · one HTTPS URL per line", true)}${field("trailer", "Trailer · direct HTTPS MP4 URL")}<button class="primary">Save game</button></form><div>${
     g
       ? `<form data-task="upload"><h3>Publish Windows build</h3><label>Version<input required name="version" placeholder="0.1.0"></label><label>Patch notes<textarea name="notes"></textarea></label><label>Setup.exe or complete ZIP · up to 4 GiB<input type="file" accept=".zip,.exe" name="build" required></label><label><input type="checkbox" checked name="latest"> Set as latest</label><button class="primary">Upload and publish</button></form>${g.builds
           .filter((b) => !b.external)
@@ -188,7 +166,7 @@ function dashboard(g) {
 }
 async function render() {
   dialog.close();
-  ({ games, user, account, google, checkout } = await (
+  ({ games, user, account, google } = await (
     await fetch("/api/v1/store")
   ).json());
   try {
@@ -293,10 +271,7 @@ async function render() {
   else if (page === "linked")
     body = "<h2>Game connected</h2><p>Return to Still Open to play.</p>";
   else if (page === "admin")
-    body = admin
-      ? dashboard(id === "new" ? null : g) +
-        `<form data-task="tester"><h3>Still Open · Alpha access</h3><label>Registered player email<input name="name" type="email" required></label><label><input type="checkbox" name="remove"> Revoke alpha access</label><button>Update access</button></form>`
-      : login("admin");
+    body = admin ? dashboard(id === "new" ? null : g) : login("admin");
   else if (page === "library")
     body =
       "<h2>My library</h2>" +
@@ -307,18 +282,13 @@ async function render() {
         ? "Sign out of admin to use a player account."
         : !user
           ? login("login")
-          : (id === "paid"
-              ? "<p>Waiting for Stripe confirmation? <button data-refresh>Refresh library</button></p>"
-              : "") +
-            (games
-              .filter((x) => x.owned)
-              .map(card)
-              .join("") || "Your purchased games will appear here."));
+          : "<p>Play for free. Use this account in the game to return to your three save slots.</p>" +
+            games.map(card).join(""));
   else if (page === "updates") body = "<h2>All updates</h2>" + feed(games);
   else if (page === "history")
     body = `<a href="#game/${g.id}">← ${esc(g.title)}</a><h2>Version history</h2>${versionHistory(g)}`;
   else if (page === "game")
-    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}${g.downloadUrl ? purchaseButton(g) : ""}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · ${price(g)}</div>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
+    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · Free to play</div><p>Download freely. Sign in with your own Ashbrook account to play. Each account has three separate save slots. After the first online sign-in, you can play offline.</p>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
   else body = catalog();
   $("main").innerHTML = '<div class="wrap inner">' + body + "</div>";
   if ($("#results")) filter();
@@ -335,7 +305,10 @@ function gallery(g) {
   const shots = g.shots.length
     ? g.shots.map((url, i) => [url, `Game screenshot ${i + 1}`])
     : g.id == 1
-      ? defaultScreenshots.map(([name, caption]) => [`/screenshots/${name}.png`, caption])
+      ? defaultScreenshots.map(([name, caption]) => [
+          `/screenshots/${name}.png`,
+          caption,
+        ])
       : [];
   if (!shots.length) return "";
   return `<section class="gallery" aria-label="Game screenshots"><h2>Gallery</h2><p class="gallery-note">In-game screenshots from an unfinished build. Select a thumbnail to explore.</p><button class="gallery-main" data-enlarge aria-label="Enlarge screenshot"><img src="${esc(shots[0][0])}" alt="${esc(shots[0][1])}"></button><p class="gallery-caption" aria-live="polite">${esc(shots[0][1])}</p><div class="gallery-thumbnails">${shots.map(([url, caption], i) => `<button data-shot="${esc(url)}" data-caption="${esc(caption)}" aria-label="View ${esc(caption)}" aria-pressed="${i === 0}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join("")}</div></section>`;
@@ -357,11 +330,17 @@ document.onclick = async (e) => {
       image.src = d.shot;
       image.alt = d.caption;
       gallery.querySelector(".gallery-caption").textContent = d.caption;
-      gallery.querySelectorAll("[data-shot]").forEach((thumb) => thumb.setAttribute("aria-pressed", String(thumb === b)));
+      gallery
+        .querySelectorAll("[data-shot]")
+        .forEach((thumb) =>
+          thumb.setAttribute("aria-pressed", String(thumb === b)),
+        );
     }
     if ("enlarge" in d) {
       const image = b.querySelector("img");
-      modal(`<figure class="gallery-expanded"><img src="${esc(image.src)}" alt="${esc(image.alt)}"><figcaption>${esc(image.alt)}</figcaption></figure>`);
+      modal(
+        `<figure class="gallery-expanded"><img src="${esc(image.src)}" alt="${esc(image.alt)}"><figcaption>${esc(image.alt)}</figcaption></figure>`,
+      );
     }
     if ("switchAccount" in d || "savedAccount" in d) {
       const selected =
@@ -388,26 +367,6 @@ document.onclick = async (e) => {
       modal(
         `<video controls autoplay src="${esc(games.find((g) => g.id == d.video).trailer)}"></video>`,
       );
-    if (d.buy) {
-      if (!user) return modal(login("login"));
-      if (admin || !checkout)
-        return modal(
-          "<p>" +
-            (admin
-              ? "Use a player account for checkout."
-              : "Stripe test checkout has not been configured yet.") +
-            "</p>",
-        );
-      b.disabled = true;
-      const label = b.textContent;
-      b.textContent = "Opening checkout…";
-      try {
-        location.href = await post("/buy/" + d.buy, {});
-      } finally {
-        b.disabled = false;
-        b.textContent = label;
-      }
-    }
     if (d.build) {
       let notes;
       if (d.action === "notes") {
@@ -425,7 +384,6 @@ document.onclick = async (e) => {
       await post("/manage/build/" + d.build, { action: d.action, notes });
       await render();
     }
-    if ("refresh" in d) await render();
   } catch (err) {
     alert(err.message);
   }
@@ -475,13 +433,7 @@ document.onsubmit = async (e) => {
       location.hash = "linked";
       return;
     }
-    if (a === "tester") {
-      await post("/manage/tester", v);
-      alert(v.remove ? "Alpha access removed" : "Alpha access granted");
-      return;
-    }
     if (a === "game") {
-      v.price = Math.round(Number(v.price) * 100);
       location.hash = "admin/" + (await post("/manage/game", v));
     } else if (a === "upload")
       await post("/manage/upload/" + (id || games[0].id), data);

@@ -18,7 +18,7 @@
         "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.2/StillOpen-0.1.2-Setup.exe",
         "date": "2026-12-29T02:36:10Z",
         "size": 125451706,
-        "notes": "Early alpha for Windows.\r\n\r\n• Ashbrook account sign-in and ownership checks.\r\n• One-time activation with offline play.\r\n• Separate local saves for each account and cloud sync when connected.\r\n• Sign out and sign in with another account.\r\n\r\nThe game is unfinished and approximately 30–40% complete."
+        "notes": "Early alpha for Windows.\r\n\r\n• Ashbrook account sign-in for personal saves.\r\n• One-time activation with offline play.\r\n• Separate local saves for each account and cloud sync when connected.\r\n• Sign out and sign in with another account.\r\n\r\nThe game is unfinished and approximately 30–40% complete."
       }
     ]
   }

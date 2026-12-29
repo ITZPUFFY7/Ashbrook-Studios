@@ -1,6 +1,6 @@
 # Ashbrook Studios
 
-This folder is the full website. The HTML lives in public/index.html. The server handles sign-in, private downloads, release history, and cloud saves. Keep the whole folder together.
+This folder is the full website. The HTML lives in public/index.html. The server handles sign-in, free downloads, release history, and cloud saves. Keep the whole folder together.
 
 ## Publish from GitHub
 
@@ -9,8 +9,8 @@ This folder is the full website. The HTML lives in public/index.html. The server
 3. Open the service URL. Check the game library. In the service Settings, add your custom domain. At your registrar, enter the exact DNS records Render provides. Keep existing mail records. Verify in Render and wait for HTTPS. Follow https://render.com/docs/custom-domains.
 4. Once HTTPS works, add ORIGIN in the service Environment with your exact preferred URL, for example https://example.com with no trailing slash. Save and redeploy. Use that same address for all logins. The built-in Render URL redirects to it.
 5. In the private Render service Shell run `cat /var/data/ashbrook/admin-key.txt` privately and keep the key in your password manager. Never share it. Open /#admin on your domain and sign in. The hosted database starts fresh, separate from your PC.
-6. Create a player email login. Sign out, sign in as admin and grant that email Still Open alpha access, then sign out again. Email registration does not yet verify inbox ownership. Only invite trusted testers. Google and payments stay disabled until configured.
-7. On your development PC, open %LOCALAPPDATA%\AshbrookTools and create origin.txt containing the same HTTPS origin on one line. Rebuild in Unity with Ashbrook → Build Still Open Installer. The old 0.1.0 build uses localhost. Do not distribute that version. Upload the NEW Setup.exe using Studio admin, with version and notes. Confirm downloads and pairing from another PC. This publishes the release to authorized accounts.
+6. Anyone can download Still Open. Sign in with a player account to activate the game and keep three separate saves.
+7. On your development PC, open %LOCALAPPDATA%\AshbrookTools and create origin.txt containing the same HTTPS origin on one line. Rebuild in Unity with Ashbrook → Build Still Open Installer. The old 0.1.0 build uses localhost. Do not distribute that version. Upload the NEW Setup.exe using Studio admin, with version and notes. Confirm downloads and pairing from another PC. This publishes the release publicly.
 8. Keep builds out of GitHub. Code pushes can redeploy the site. Game updates use the admin dashboard. Back up the persistent disk before upgrades. Check size and bandwidth regularly. At 125 MB per release, five uploads daily use about 625 MB/day. Hide and delete old releases or increase the disk. Deleting the service or disk can lose your database and saves.
 
 ## Budget
@@ -21,4 +21,4 @@ The supplied configuration uses paid hosting. Estimate $7/month for Starter plus
 
 Use Node 26.13.1. Run npm ci, npm test and npm start. Visit http://localhost:3211. On Windows you can double-click Start Store.cmd. Local data is stored under %LOCALAPPDATA%\AshbrookStore. Avoid running two local copies simultaneously.
 
-For optional Google login set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET privately on the server and register your HTTPS origin followed by /auth/google/callback. Do not commit credentials. Email and Google profiles are separate. The Stripe integration accepts test credentials only. Before real sales implement email verification, recovery, refund handling and production payment checks. Do not put saleable builds behind sandbox checkout.
+For optional Google login set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET privately on the server and register your HTTPS origin followed by /auth/google/callback. Do not commit credentials. Email and Google profiles are separate.

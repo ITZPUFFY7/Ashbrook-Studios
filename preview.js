@@ -22,9 +22,6 @@ const server = require("./server").listen(33215, "127.0.0.1");
       });
       console.log(await p.evaluate(() => document.documentElement.scrollWidth));
     }
-    await p.click('[data-filter="1"]');
-    await p.waitForSelector(".none");
-    await p.click('[data-filter="0"]');
     await p.click("header button");
     await p.click("[data-login=register]");
     await p.fill("dialog input[name=name]", "example@example.com");
@@ -106,13 +103,6 @@ const server = require("./server").listen(33215, "127.0.0.1");
       "dashboard",
       await p.evaluate(() => document.documentElement.scrollWidth),
     );
-    await p.fill(
-      'form[data-task="tester"] input[type=email]',
-      "example@example.com",
-    );
-    p.once("dialog", (d) => d.accept());
-    await p.click('form[data-task="tester"] button');
-    await p.waitForSelector('form[data-task="tester"] button:enabled');
     await p.click('[href="#admin/new"]');
     await p.waitForSelector("[name=title]");
     await p.click(".account-menu summary");

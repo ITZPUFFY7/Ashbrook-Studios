@@ -1,8 +1,8 @@
 const { rateLimit } = require("express-rate-limit");
 const { createHash } = require("node:crypto");
-module.exports = function (app, { sql, db, token, check, owned, game }) {
+module.exports = function (app, { sql, db, token, check }) {
   db.exec(
-    "CREATE TABLE IF NOT EXISTS progress(name TEXT PRIMARY KEY REFERENCES users,revision INTEGER DEFAULT 0,data TEXT DEFAULT '[]');CREATE TABLE IF NOT EXISTS testers(name TEXT PRIMARY KEY REFERENCES users)",
+    "CREATE TABLE IF NOT EXISTS progress(name TEXT PRIMARY KEY REFERENCES users,revision INTEGER DEFAULT 0,data TEXT DEFAULT '[]');",
   );
   db.exec(
     "CREATE TABLE IF NOT EXISTS activations(hash TEXT PRIMARY KEY,name TEXT NOT NULL REFERENCES users)",
@@ -31,25 +31,7 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
   }
   const waiting = new Map(),
     playing = new Map();
-  const isTester = (name) => {
-    if (!name) return false;
-    const verifiedEmail = sql(
-      "SELECT email FROM google_identity WHERE name=?",
-    ).get(name)?.email;
-    const allowed = (process.env.ALPHA_TESTERS || "")
-      .split(",")
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean);
-    return (
-      !!sql("SELECT 1 FROM testers WHERE name=?").get(name) ||
-      allowed.includes(name) ||
-      (!!verifiedEmail && allowed.includes(verifiedEmail))
-    );
-  };
-  const canPlay = (name) =>
-    name &&
-    name !== "@admin" &&
-    (!game(1).price || owned({ user: name }, 1) || isTester(name));
+  const canPlay = (name) => name && name !== "@admin";
   const limited = rateLimit({ limit: 30, windowMs: 60000 });
   app.post("/device/start", limited, (q, r) => {
     for (let map of [waiting, playing])
@@ -61,11 +43,6 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
   });
   app.post("/connect", limited, (q, r) => {
     check(q.user && q.user !== "@admin", "Sign in as a player", 401);
-    check(
-      canPlay(q.user),
-      "This account needs a purchase or alpha access.",
-      403,
-    );
     const item = waiting.get(q.body.code);
     check(
       item && !item.name && item.until > Date.now(),
@@ -133,23 +110,8 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
     );
     r.json({ revision: revision + 1 });
   });
-  app.post("/manage/tester", (q, r) => {
-    check(q.user === "@admin", "Admin only", 403);
-    const name = String(q.body.name).trim().toLowerCase();
-    check(
-      sql("SELECT 1 FROM users WHERE name=?").get(name),
-      "Register an email account first.",
-    );
-    sql(
-      q.body.remove
-        ? "DELETE FROM testers WHERE name=?"
-        : "INSERT OR IGNORE INTO testers(name) VALUES(?)",
-    ).run(name);
-    r.end();
-  });
-  isTester.revoke = (name) => {
+  return (name) => {
     for (const [ticket, session] of playing)
       if (session.name === name) playing.delete(ticket);
   };
-  return isTester;
 };

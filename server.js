@@ -30,7 +30,7 @@ if (key.length < 32) throw Error("Invalid admin key");
 const db = new DatabaseSync(path.join(dir, "store.db")),
   sql = (s) => db.prepare(s);
 db.exec(
-  "PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS games(id INTEGER PRIMARY KEY,info TEXT,latest INTEGER); CREATE TABLE IF NOT EXISTS builds(id INTEGER PRIMARY KEY AUTOINCREMENT,game INTEGER REFERENCES games,version TEXT,notes TEXT,date INTEGER,size INTEGER,file TEXT,hidden INTEGER DEFAULT 0, UNIQUE(game,version)); CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash BLOB); CREATE TABLE IF NOT EXISTS purchases(name TEXT REFERENCES users,game INTEGER REFERENCES games,session TEXT UNIQUE,PRIMARY KEY(name,game));",
+  "PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS games(id INTEGER PRIMARY KEY,info TEXT,latest INTEGER); CREATE TABLE IF NOT EXISTS builds(id INTEGER PRIMARY KEY AUTOINCREMENT,game INTEGER REFERENCES games,version TEXT,notes TEXT,date INTEGER,size INTEGER,file TEXT,hidden INTEGER DEFAULT 0, UNIQUE(game,version)); CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash BLOB);",
 );
 if (
   !sql("PRAGMA table_info(builds)")
@@ -49,7 +49,7 @@ if (!sql("SELECT id FROM games").get())
       description: stillOpenDescription,
       requirements:
         "Windows 64-bit. Hardware requirements are still being tested.",
-      price: 99,
+
       cover: "",
       shots: [],
       trailer: "",
@@ -57,7 +57,10 @@ if (!sql("SELECT id FROM games").get())
   );
 sql(
   "UPDATE games SET info=json_set(info,'$.description',?) WHERE id=1 AND json_extract(info,'$.description')=?",
-).run(stillOpenDescription, "Still Open is a supermarket horror game in early alpha.");
+).run(
+  stillOpenDescription,
+  "Still Open is a supermarket horror game in early alpha.",
+);
 db.exec(
   "UPDATE games SET info=json_set(info,'$.stage','Unfinished Alpha') WHERE id=1 AND json_extract(info,'$.stage')='Early Alpha'",
 );
@@ -65,12 +68,7 @@ db.exec(
   "CREATE TABLE IF NOT EXISTS web_sessions(token_hash TEXT PRIMARY KEY,name TEXT NOT NULL,expires INTEGER NOT NULL)",
 );
 const sessionHash = (value) => (value ? digest(value).toString("hex") : "");
-const app = express(),
-  stripe =
-    env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_") &&
-    env.STRIPE_WEBHOOK_SECRET
-      ? require("stripe")(env.STRIPE_SECRET_KEY.trim())
-      : null;
+const app = express();
 if (secure) app.set("trust proxy", env.RENDER === "true" ? 1 : "loopback");
 app.get("/healthz", (req, res) => res.status(200).send("ok"));
 app.use(
@@ -85,39 +83,6 @@ app.use(
     strictTransportSecurity: secure,
   }),
 );
-app.post("/webhook", express.raw({ type: "application/json" }), (q, r) => {
-  if (!stripe) return r.sendStatus(503);
-  let e;
-  try {
-    e = stripe.webhooks.constructEvent(
-      q.body,
-      q.headers["stripe-signature"],
-      env.STRIPE_WEBHOOK_SECRET,
-    );
-  } catch {
-    return r.sendStatus(400);
-  }
-  const s = e.data.object,
-    m = s.metadata;
-  if (
-    !e.livemode &&
-    [
-      "checkout.session.completed",
-      "checkout.session.async_payment_succeeded",
-    ].includes(e.type) &&
-    s.payment_status === "paid" &&
-    s.currency === "usd" &&
-    m?.store === origin &&
-    s.amount_total === Number(m.price) &&
-    s.amount_total > 0
-  )
-    sql("INSERT OR IGNORE INTO purchases VALUES(?,?,?)").run(
-      m.name,
-      Number(m.game),
-      s.id,
-    );
-  r.sendStatus(200);
-});
 function check(ok, msg = "Invalid request", status = 400) {
   if (!ok) throw Object.assign(Error(msg), { status });
 }
@@ -307,33 +272,51 @@ app.post(
     r.end();
   },
 );
-const owned = (q, id) =>
-  !!q.user &&
-  !!sql("SELECT 1 FROM purchases WHERE name=? AND game=?").get(q.user, id);
-const tester = require("./cloud")(app, { sql, db, token, check, owned, game });
+const revoke = require("./cloud")(app, { sql, db, token, check });
 const accounts = require("./accounts")(app, {
   db,
   sql,
   check,
   signIn,
-  revoke: tester.revoke,
+  revoke,
 });
 function game(id) {
   let row = sql("SELECT * FROM games WHERE id=?").get(id);
   check(row, "Game unavailable", 404);
-  return { ...JSON.parse(row.info), id: row.id, latest: row.latest };
+  const {
+    title,
+    genre,
+    stage,
+    description,
+    requirements,
+    cover,
+    shots,
+    trailer,
+    downloadUrl,
+  } = JSON.parse(row.info);
+  return {
+    title,
+    genre,
+    stage,
+    description,
+    requirements,
+    cover,
+    shots,
+    trailer,
+    downloadUrl,
+    id: row.id,
+    latest: row.latest,
+  };
 }
 app.get("/api/v1/store", (q, r) =>
   r.json({
     user: q.user?.startsWith("google:") ? "Google player" : q.user,
     account: accounts.get(q.user),
     google: !!google,
-    checkout: !!stripe,
     games: sql("SELECT id FROM games")
       .all()
       .map(({ id }) => ({
         ...game(id),
-        owned: owned(q, id) || (id === 1 && tester(q.user)),
         builds: sql(
           "SELECT id,version,date,size,notes,hidden,installer FROM builds WHERE game=? AND (hidden=0 OR ?) ORDER BY id DESC",
         ).all(id, Number(q.user === "@admin")),
@@ -343,11 +326,6 @@ app.get("/api/v1/store", (q, r) =>
 app.get("/download/:id", (q, r) => {
   let b = sql("SELECT * FROM builds WHERE id=? AND hidden=0").get(q.params.id);
   check(b, "Unavailable", 404);
-  check(
-    !game(b.game).price || owned(q, b.game) || (b.game === 1 && tester(q.user)),
-    "Purchase required",
-    403,
-  );
   r.download(
     path.join(dir, b.file),
     "game-" +
@@ -357,53 +335,6 @@ app.get("/download/:id", (q, r) => {
       (b.installer ? "-Setup.exe" : "-win.zip"),
     { headers: { "Cache-Control": "private, no-store" } },
   );
-});
-app.post("/buy/:id", async (q, r) => {
-  let g = game(q.params.id);
-  let publicDownload = g.downloadUrl;
-  try {
-    publicDownload ||= JSON.parse(
-      fs.readFileSync(path.join(__dirname, "public", "downloads.json"), "utf8"),
-    )[String(g.id)]?.url;
-  } catch {
-    // Managed releases remain available without the optional download file.
-  }
-  const externalRelease =
-    typeof publicDownload === "string" &&
-    URL.canParse(publicDownload) &&
-    new URL(publicDownload).protocol === "https:";
-  check(
-    stripe &&
-      q.user &&
-      q.user !== "@admin" &&
-      g.price &&
-      (g.latest || externalRelease) &&
-      !owned(q, g.id),
-    "Checkout unavailable",
-  );
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    allowed_payment_method_types: ["card"],
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "usd",
-          unit_amount: g.price,
-          product_data: { name: g.title },
-        },
-      },
-    ],
-    metadata: {
-      name: q.user,
-      game: String(g.id),
-      price: String(g.price),
-      store: origin,
-    },
-    success_url: origin + "/#library/paid",
-    cancel_url: origin + "/#game/" + g.id,
-  });
-  r.send(session.url);
 });
 app.use("/manage", (q, r, next) => {
   check(q.user === "@admin", "Admin login required", 403);
@@ -428,7 +359,6 @@ app.post("/manage/game", (q, r) => {
       description: line(b.description, 3000),
       stage: line(b.stage, 40),
       genre: line(b.genre, 60),
-      price: b.price,
       requirements: line(b.requirements, 2000),
       cover: media(b.cover),
       trailer: media(b.trailer),
@@ -439,12 +369,7 @@ app.post("/manage/game", (q, r) => {
         .slice(0, 12)
         .map(media),
     };
-  check(
-    info.title &&
-      Number.isInteger(b.price) &&
-      (b.price === 0 || (b.price >= 50 && b.price <= 999999)),
-    "Enter a title and a valid USD price ($0 or at least $0.50).",
-  );
+  check(info.title, "Enter a title.");
   if (b.id) {
     game(b.id);
     sql("UPDATE games SET info=? WHERE id=?").run(JSON.stringify(info), b.id);
@@ -571,29 +496,6 @@ app.post("/manage/build/:id", (q, r) => {
 app.use(express.static(path.join(__dirname, "public"), { dotfiles: "deny" }));
 app.use((e, q, r, next) => {
   if (r.headersSent) return next(e);
-  if (
-    q.path.startsWith("/buy/") &&
-    typeof e.type === "string" &&
-    e.type.startsWith("Stripe")
-  ) {
-    console.error("Stripe checkout failed", {
-      type: e.type,
-      code: e.code,
-      param: e.param,
-      requestId: e.requestId,
-    });
-    if (e.type === "StripeAuthenticationError")
-      return r
-        .status(502)
-        .send(
-          "Stripe rejected the test secret key. Replace STRIPE_SECRET_KEY in Render with the sandbox secret key.",
-        );
-    const message = String(e.message || "Stripe could not create checkout.")
-      .replace(/(?:sk|rk|pk)_(?:test|live)_[^\s"']+/g, "[hidden key]")
-      .replace(/whsec_[^\s"']+/g, "[hidden secret]")
-      .slice(0, 500);
-    return r.status(502).send("Stripe checkout: " + message);
-  }
   r.status(e.status || 400).send(
     e.status && e.status < 500 && e.type === undefined
       ? e.message
