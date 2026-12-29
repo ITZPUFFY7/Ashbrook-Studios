@@ -1,16 +1,45 @@
 const { rateLimit } = require("express-rate-limit");
+const { createHash } = require("node:crypto");
 module.exports = function (app, { sql, db, token, check, owned, game }) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS progress(name TEXT PRIMARY KEY REFERENCES users,revision INTEGER DEFAULT 0,data TEXT DEFAULT '[]');CREATE TABLE IF NOT EXISTS testers(name TEXT PRIMARY KEY REFERENCES users)",
   );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS activations(hash TEXT PRIMARY KEY,name TEXT NOT NULL REFERENCES users)",
+  );
+  const hash = (value) => createHash("sha256").update(value).digest("hex");
+  function sessionFor(q) {
+    const value = q.get("Authorization")?.replace(/^Bearer /, "");
+    if (!value || !/^[a-f0-9]{64}$/.test(value)) return null;
+    return (
+      sql("SELECT name FROM activations WHERE hash=?").get(hash(value)) ||
+      playing.get(value)
+    );
+  }
+  function savedState(name) {
+    const row = sql("SELECT revision,data FROM progress WHERE name=?").get(
+      name,
+    );
+    return {
+      revision: row.revision,
+      entries: JSON.parse(row.data),
+      account: hash(name),
+    };
+  }
   const waiting = new Map(),
     playing = new Map();
+  const isTester = (name) =>
+    !!name &&
+    (!!sql("SELECT 1 FROM testers WHERE name=?").get(name) ||
+      (process.env.ALPHA_TESTERS || "")
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean)
+        .includes(name));
   const canPlay = (name) =>
     name &&
     name !== "@admin" &&
-    (!game(1).price ||
-      owned({ user: name }, 1) ||
-      !!sql("SELECT 1 FROM testers WHERE name=?").get(name));
+    (!game(1).price || owned({ user: name }, 1) || isTester(name));
   const limited = rateLimit({ limit: 30, windowMs: 60000 });
   app.post("/device/start", limited, (q, r) => {
     for (let map of [waiting, playing])
@@ -48,23 +77,29 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
     check(canPlay(item.name), "Access denied", 403);
     let ticket = token();
     playing.set(ticket, { name: item.name, until: Date.now() + 86400000 });
+    sql("INSERT INTO activations VALUES(?,?)").run(hash(ticket), item.name);
     sql("INSERT OR IGNORE INTO progress(name) VALUES(?)").run(item.name);
-    const state = sql("SELECT revision,data FROM progress WHERE name=?").get(
-      item.name,
-    );
     r.json({
       ticket,
-      revision: state.revision,
-      entries: JSON.parse(state.data),
+      ...savedState(item.name),
     });
   });
+  app.post("/device/state", (q, r) => {
+    const session = sessionFor(q);
+    check(session && canPlay(session.name), "Access denied", 403);
+    r.json(savedState(session.name));
+  });
+  app.post("/device/signout", (q, r) => {
+    const value = q.get("Authorization")?.replace(/^Bearer /, "");
+    if (value && /^[a-f0-9]{64}$/.test(value)) {
+      sql("DELETE FROM activations WHERE hash=?").run(hash(value));
+      playing.delete(value);
+    }
+    r.end();
+  });
   app.post("/device/save", (q, r) => {
-    let session = playing.get(q.get("Authorization")?.replace(/^Bearer /, ""));
-    check(
-      session && session.until > Date.now() && canPlay(session.name),
-      "Sign in again",
-      403,
-    );
+    let session = sessionFor(q);
+    check(session && canPlay(session.name), "Sign in again", 403);
     const { entries, revision } = q.body;
     check(
       Number.isSafeInteger(revision) &&
@@ -76,7 +111,7 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
             e.key.startsWith("StillOpen.") &&
             e.key.length < 128 &&
             typeof e.value === "string" &&
-            e.value.length <= 512,
+            e.value.length <= 16000,
         ),
     );
     check(
@@ -102,6 +137,5 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
     ).run(name);
     r.end();
   });
-  return (name) =>
-    !!name && !!sql("SELECT 1 FROM testers WHERE name=?").get(name);
+  return isTester;
 };

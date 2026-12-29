@@ -379,6 +379,7 @@ app.post("/manage/game", (q, r) => {
       requirements: line(b.requirements, 2000),
       cover: media(b.cover),
       trailer: media(b.trailer),
+      downloadUrl: media(b.downloadUrl),
       shots: line(b.shots, 16000)
         .split(/\r?\n/)
         .filter(Boolean)
