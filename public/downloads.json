@@ -1,9 +1,25 @@
 {
   "1": {
-    "version": "0.1.2",
-    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.2/StillOpen-0.1.2-Setup.exe",
-    "date": "2026-12-29T02:36:10Z",
-    "size": 125451706,
-    "notes": "Early alpha for Windows.\r\n\r\n• Ashbrook account sign-in and ownership checks.\r\n• One-time activation with offline play.\r\n• Separate local saves for each account and cloud sync when connected.\r\n• Sign out and sign in with another account.\r\n\r\nThe game is unfinished and approximately 30–40% complete."
+    "version": "0.1.3",
+    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.3/StillOpen-0.1.3-Setup.exe",
+    "date": "2026-12-29T04:15:20Z",
+    "size": 125454201,
+    "notes": "Unfinished alpha for Windows.\n\n• Three independent save slots.\n• 13 individual customer houses.\n• Updated local saves and cloud synchronization.\n\nHighly unstable. Expect bugs, crashes and incomplete features. Live-account cloud synchronization still needs end-to-end testing.",
+    "history": [
+      {
+        "version": "0.1.3",
+        "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.3/StillOpen-0.1.3-Setup.exe",
+        "date": "2026-12-29T04:15:20Z",
+        "size": 125454201,
+        "notes": "Unfinished alpha for Windows.\n\n• Three independent save slots.\n• 13 individual customer houses.\n• Updated local saves and cloud synchronization.\n\nHighly unstable. Expect bugs, crashes and incomplete features. Live-account cloud synchronization still needs end-to-end testing."
+      },
+      {
+        "version": "0.1.2",
+        "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.2/StillOpen-0.1.2-Setup.exe",
+        "date": "2026-12-29T02:36:10Z",
+        "size": 125451706,
+        "notes": "Early alpha for Windows.\r\n\r\n• Ashbrook account sign-in and ownership checks.\r\n• One-time activation with offline play.\r\n• Separate local saves for each account and cloud sync when connected.\r\n• Sign out and sign in with another account.\r\n\r\nThe game is unfinished and approximately 30–40% complete."
+      }
+    ]
   }
 }

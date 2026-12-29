@@ -196,7 +196,20 @@ test("Still Open alpha ownership and cloud save separation", async () => {
     return state;
   }
   const first = await pair(a),
-    entries = [{ key: "StillOpen.Checkpoint", value: "one" }];
+    entries = [
+      {
+        key: "StillOpen.Checkpoint",
+        value: JSON.stringify({ day: 1, scene: "Register", paid: 2 }),
+      },
+      {
+        key: "StillOpen.Checkpoint.2",
+        value: JSON.stringify({ day: 2, scene: "Return", paid: 5 }),
+      },
+      {
+        key: "StillOpen.Checkpoint.3",
+        value: JSON.stringify({ day: 3, scene: "Kitchen", paid: 8 }),
+      },
+    ];
   const save = () =>
     agent()
       .post("/device/save")

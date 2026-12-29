@@ -153,6 +153,20 @@ function feed(list, short = false) {
         .join("")
     : `<article class="empty">${icon("clock")}<div><h3>Waiting for the first build</h3><small>Release notes and downloads will appear here.</small></div></article>`;
 }
+function versionHistory(game) {
+  const builds = game.builds
+    .filter((build) => !build.hidden)
+    .sort((a, b) => b.date - a.date);
+  if (!builds.length) return feed([game]);
+  const current = builds.find((build) => build.id === game.latest) || builds[0];
+  const previous = builds.filter((build) => build.id !== current.id);
+  return (
+    release(game, current) +
+    (previous.length
+      ? `<details class="versions"><summary><span>Versions</span><small>${previous.length} previous ${previous.length === 1 ? "release" : "releases"}</small><span class="versions-arrow" aria-hidden="true">⌄</span></summary><div class="versions-list">${previous.map((build) => release(game, build)).join("")}</div></details>`
+      : "")
+  );
+}
 function login(action) {
   const admin = action === "admin",
     register = action === "register",
@@ -302,9 +316,9 @@ async function render() {
               .join("") || "Your purchased games will appear here."));
   else if (page === "updates") body = "<h2>All updates</h2>" + feed(games);
   else if (page === "history")
-    body = `<a href="#game/${g.id}">← ${esc(g.title)}</a><h2>Version history</h2>${feed([g])}`;
+    body = `<a href="#game/${g.id}">← ${esc(g.title)}</a><h2>Version history</h2>${versionHistory(g)}`;
   else if (page === "game")
-    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}${g.downloadUrl ? purchaseButton(g) : ""}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · ${price(g)}</div><div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p>${g.shots.map((s) => `<img class="shot" src="${esc(s)}" alt="Game screenshot">`).join("")}</div><div><h2>Version history</h2>${feed([g])}</div></div>`;
+    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}${g.downloadUrl ? purchaseButton(g) : ""}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · ${price(g)}</div><div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p>${g.shots.map((s) => `<img class="shot" src="${esc(s)}" alt="Game screenshot">`).join("")}</div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
   else body = catalog();
   $("main").innerHTML = '<div class="wrap inner">' + body + "</div>";
   if ($("#results")) filter();

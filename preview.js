@@ -36,6 +36,35 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.waitForSelector("header [data-login=login]");
     await p.click(".entry");
     await p.waitForSelector(".meta");
+    const olderRelease = p.locator(
+      '.versions a[href*="StillOpen-0.1.2-Setup.exe"]',
+    );
+    if (await olderRelease.isVisible())
+      throw Error("Older version should be collapsed");
+    await p.click(".versions summary");
+    await olderRelease.waitFor({ state: "visible" });
+    if (
+      !(await p
+        .locator('main .intro a[href*="StillOpen-0.1.3-Setup.exe"]')
+        .count())
+    )
+      throw Error("Main download must point to v0.1.3");
+    for (const width of [1360, 390]) {
+      await p.setViewportSize({ width, height: 1000 });
+      if (
+        (await p.evaluate(() => document.documentElement.scrollWidth)) > width
+      )
+        throw Error("Versions overflow");
+      await p.screenshot({
+        path: process.env.TEMP + "/ashbrook-versions-" + width + ".png",
+        fullPage: true,
+      });
+    }
+    await p.locator(".versions summary").press("Enter");
+    if (await olderRelease.isVisible()) throw Error("Keyboard collapse failed");
+    console.log(
+      "Versions dropdown, v0.1.3 primary and v0.1.2 archived downloads passed",
+    );
     await p.route("**/downloads.json", (route) =>
       route.fulfill({
         contentType: "application/json",
@@ -98,4 +127,3 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await browser.close();
   }
 })();
-

@@ -718,3 +718,62 @@ dialog {
     max-width: 90px;
   }
 }
+
+.versions {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #17171a;
+}
+.versions summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 19px 24px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 550;
+}
+.versions summary::-webkit-details-marker {
+  display: none;
+}
+.versions summary small {
+  margin-left: auto;
+  font-weight: 400;
+}
+.versions summary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 20px;
+}
+.versions-arrow {
+  font-size: 19px;
+  color: var(--soft);
+}
+.versions[open] .versions-arrow {
+  transform: rotate(180deg);
+}
+.versions-list {
+  padding: 0 12px 12px;
+}
+.versions-list article {
+  margin: 0 0 10px;
+}
+.versions-list article:last-child {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .versions-arrow {
+    transition: transform 180ms ease;
+  }
+  .versions[open] .versions-list {
+    animation: reveal 180ms ease;
+  }
+}
+@media (max-width: 760px) {
+  .versions summary {
+    padding: 17px;
+  }
+  .versions summary small {
+    font-size: 12px;
+  }
+}
