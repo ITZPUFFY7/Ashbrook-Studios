@@ -89,6 +89,8 @@ async function post(url, data) {
 const art = (g) => (g.cover ? `<img src="${esc(g.cover)}" alt="">` : "");
 const latest = (g) => g.builds.find((b) => b.id === g.latest);
 function cta(g, b = latest(g)) {
+  if (b?.macUrl)
+    return `<a class="btn primary" href="${esc(b.url)}" download>${icon("download")} Windows 11 · v${esc(b.version)}</a><a class="btn primary" href="${esc(b.macUrl)}" download>${icon("download")} macOS (Apple silicon) · v${esc(b.version)}</a>`;
   if (b?.external)
     return `<a class="btn primary" href="${esc(b.url)}" download>${icon("download")} Download v${esc(b.version)}</a>`;
   if (!b && g.downloadUrl)
@@ -97,7 +99,7 @@ function cta(g, b = latest(g)) {
   return `<a class="btn primary" href="/download/${b.id}">${icon("download")} Download v${esc(b.version)}</a>`;
 }
 function card(g) {
-  return `<a class="entry" href="#game/${g.id}"><div>${art(g)}<div><h3>${esc(g.title)}</h3><small>${esc(g.genre)}</small></div></div><span>${icon("windows")} Windows</span><span>${esc(g.stage)} ${latest(g) ? "· v" + esc(latest(g).version) : ""}</span><em>Free to play</em><span class="go">›</span></a>`;
+  return `<a class="entry" href="#game/${g.id}"><div>${art(g)}<div><h3>${esc(g.title)}</h3><small>${esc(g.genre)}</small></div></div><span>${icon("windows")} Windows 11${latest(g)?.macUrl ? " + macOS" : ""}</span><span>${esc(g.stage)} ${latest(g) ? "· v" + esc(latest(g).version) : ""}</span><em>Free to play</em><span class="go">›</span></a>`;
 }
 function catalog() {
   return `<div class="intro"><h1>Game library</h1><label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Search games" aria-label="Search games"></label></div><div class="tools"><small id="total"></small></div><section class="list"><div class="head"><span>Game</span><span>Platform</span><span>Release</span><span>Access</span></div><div id="results"></div></section>`;
@@ -118,7 +120,7 @@ document.oninput = (e) => {
 };
 
 function release(g, b, manage = false) {
-  return `<article><div class="row"><h3>${esc(g.title)} · v${esc(b.version)}</h3>${b.id === g.latest ? "<strong>Latest</strong>" : b.hidden ? "Hidden" : ""}</div><small>${new Date(b.date).toLocaleString()} · ${(b.size / 1048576).toFixed(2)} MB · Windows ${b.installer ? "installer (.exe)" : "ZIP"}</small><p>${esc(b.notes)}</p>${manage ? `<div class="actions">${["notes", ...(b.hidden ? ["restore", "delete"] : b.id === g.latest ? [] : ["latest", "hide"])].map((a) => `<button data-build="${b.id}" data-action="${a}">${a === "latest" ? "Make latest" : a === "notes" ? "Edit notes" : a}</button>`).join("")}</div>` : cta(g, b)}</article>`;
+  return `<article><div class="row"><h3>${esc(g.title)} · v${esc(b.version)}</h3>${b.id === g.latest ? "<strong>Latest</strong>" : b.hidden ? "Hidden" : ""}</div><small>${new Date(b.date).toLocaleString()} · ${(b.size / 1048576).toFixed(2)} MB · Windows ${b.installer ? "installer (.exe)" : "ZIP"}${b.macSize ? " · " + (b.macSize / 1048576).toFixed(2) + " MB · macOS ZIP" : ""}</small><p>${esc(b.notes)}</p>${manage ? `<div class="actions">${["notes", ...(b.hidden ? ["restore", "delete"] : b.id === g.latest ? [] : ["latest", "hide"])].map((a) => `<button data-build="${b.id}" data-action="${a}">${a === "latest" ? "Make latest" : a === "notes" ? "Edit notes" : a}</button>`).join("")}</div>` : `<div class="actions">${cta(g, b)}</div>`}</article>`;
 }
 function feed(list, short = false) {
   let rows = list
@@ -199,8 +201,10 @@ async function render() {
               version: item.version,
               date: Date.parse(item.date),
               size: item.size,
+              macSize: item.macSize,
               notes: item.notes || "",
               url: item.url,
+              macUrl: URL.canParse(item.macUrl) && new URL(item.macUrl).protocol === "https:" ? item.macUrl : null,
               installer: true,
               external: true,
               hidden: false,
@@ -288,7 +292,7 @@ async function render() {
   else if (page === "history")
     body = `<a href="#game/${g.id}">← ${esc(g.title)}</a><h2>Version history</h2>${versionHistory(g)}`;
   else if (page === "game")
-    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows · Free to play</div><p>Download for free. Sign in with your own Ashbrook account to play. Each account has three separate save slots. After the first online sign-in, you can play offline.</p>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
+    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows 11${latest(g)?.macUrl ? " + macOS" : ""} · Free to play</div><p>Download for free. Sign in with your own Ashbrook account to play. Each account has three separate save slots. After the first online sign-in, you can play offline.</p>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${latest(g)?.macUrl ? "Windows 11 (64-bit) or macOS 12 or later on Apple silicon. Internet is required for the first sign-in." : esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
   else body = catalog();
   $("main").innerHTML = '<div class="wrap inner">' + body + "</div>";
   if ($("#results")) filter();

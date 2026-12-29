@@ -47,6 +47,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
       await image.evaluate(img => img.decode());
     }
     console.log("Eight gallery images, selection, enlarged view and keyboard controls passed");
+    await p.waitForSelector('main .intro a[href*="StillOpen-0.1.5-macOS.zip"]');
     const olderRelease = p.locator(
       '.versions a[href*="StillOpen-0.1.2-Setup.exe"]',
     );
@@ -56,10 +57,10 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await olderRelease.waitFor({ state: "visible" });
     if (
       !(await p
-        .locator('main .intro a[href*="StillOpen-0.1.4-Setup.exe"]')
+        .locator('main .intro a[href*="StillOpen-0.1.5-Setup.exe"]')
         .count())
     )
-      throw Error("Main download must point to v0.1.4");
+      throw Error("Main download must point to v0.1.5");
     for (const width of [1360, 390]) {
       await p.setViewportSize({ width, height: 1000 });
       if (
@@ -74,7 +75,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.locator(".versions summary").press("Enter");
     if (await olderRelease.isVisible()) throw Error("Keyboard collapse failed");
     console.log(
-      "Versions dropdown, v0.1.4 primary and v0.1.2 archived downloads passed",
+      "Versions dropdown, v0.1.5 primary and v0.1.2 archived downloads passed",
     );
     await p.route("**/downloads.json", (route) =>
       route.fulfill({

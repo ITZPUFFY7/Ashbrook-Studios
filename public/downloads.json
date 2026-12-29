@@ -1,11 +1,22 @@
 {
   "1": {
-    "version": "0.1.4",
-    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.4/StillOpen-0.1.4-Setup.exe",
-    "date": "2026-12-29T04:43:43Z",
-    "size": 125454228,
-    "notes": "Still Open is free for everyone. Sign in with your own Ashbrook account for three personal save slots and cloud sync. Internet is required for first sign-in. Offline play is available afterward. This unsigned Windows alpha is unfinished and may crash.",
+    "version": "0.1.5",
+    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.5/StillOpen-0.1.5-Setup.exe",
+    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.5/StillOpen-0.1.5-macOS.zip",
+    "macSize": 63051406,
+    "size": 125454716,
+    "date": "2026-12-29T16:01:39Z",
+    "notes": "Still Open v0.1.5 for Windows 11 and macOS 12+ on Apple silicon. Unzip the Mac download and move Still Open.app to Applications. Sign in with your Ashbrook account for three personal save slots, cloud sync and offline play after activation. This is an unfinished alpha. The macOS build is experimental, lacks Apple notarization, and has not been playtested on a Mac.",
     "history": [
+      {
+        "version": "0.1.5",
+        "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.5/StillOpen-0.1.5-Setup.exe",
+        "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.5/StillOpen-0.1.5-macOS.zip",
+        "macSize": 63051406,
+        "size": 125454716,
+        "date": "2026-12-29T16:01:39Z",
+        "notes": "Still Open v0.1.5 for Windows 11 and macOS 12+ on Apple silicon. Unzip the Mac download and move Still Open.app to Applications. Sign in with your Ashbrook account for three personal save slots, cloud sync and offline play after activation. This is an unfinished alpha. The macOS build is experimental, lacks Apple notarization, and has not been playtested on a Mac."
+      },
       {
         "version": "0.1.4",
         "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.4/StillOpen-0.1.4-Setup.exe",
