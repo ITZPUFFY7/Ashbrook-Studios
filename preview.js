@@ -27,14 +27,31 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.click('[data-filter="0"]');
     await p.click("header button");
     await p.click("[data-login=register]");
-    await p.fill("dialog input[type=email]", "example@example.com");
+    await p.fill("dialog input[name=name]", "example@example.com");
     await p.fill("dialog input[type=password]", "example-password-test");
     await p.click("dialog .primary");
-    await p.waitForSelector("[data-login=logout]");
+    await p.waitForSelector(".account-menu summary");
+    await p.click(".account-menu summary");
     await p.click("[data-login=logout]");
     await p.waitForSelector("header [data-login=login]");
     await p.click(".entry");
     await p.waitForSelector(".meta");
+    await p.route("**/downloads.json", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          1: {
+            version: "0.1.2",
+            url: "https://example.com/StillOpen-0.1.2-Setup.exe",
+          },
+        }),
+      }),
+    );
+    await p.reload();
+    await p.waitForSelector(
+      'a[href="https://example.com/StillOpen-0.1.2-Setup.exe"]',
+    );
+    await p.unroute("**/downloads.json");
     await p.click("footer a");
     await p.fill(
       "[name=password]",
@@ -55,6 +72,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.waitForSelector('form[data-task="tester"] button:enabled');
     await p.click('[href="#admin/new"]');
     await p.waitForSelector("[name=title]");
+    await p.click(".account-menu summary");
     await p.click("[data-login=logout]");
     await p.waitForSelector(".entry");
     const deviceRequest = (action, body) =>
@@ -65,7 +83,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
       });
     const device = await deviceRequest("start", {}).then((r) => r.json());
     await p.goto(process.env.ORIGIN + "/#connect");
-    await p.fill("main input[type=email]", "example@example.com");
+    await p.fill("main input[name=name]", "example@example.com");
     await p.fill("main input[type=password]", "example-password-test");
     await p.click("main .primary");
     await p.fill("[name=code]", device.code);
@@ -80,3 +98,4 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await browser.close();
   }
 })();
+

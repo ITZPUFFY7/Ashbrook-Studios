@@ -135,14 +135,31 @@ test("Google callback creates only player sessions", async (t) => {
     );
     await a.post("/manage/game").send({}).expect(403);
   }
-  const pair=(await agent().post("/device/start").send({})).body;
-  await a.post("/connect").send({code:pair.code}).expect(403);
-  const previousTesters=process.env.ALPHA_TESTERS;
-  t.after(()=>{if(previousTesters===undefined)delete process.env.ALPHA_TESTERS;else process.env.ALPHA_TESTERS=previousTesters;});
-  process.env.ALPHA_TESTERS="test@example.com";
-  await a.post("/connect").send({code:pair.code}).expect(200);
-  const approved=(await agent().post("/device/poll").send(pair)).body;
-  assert.match(approved.ticket,/^[a-f0-9]{64}$/);
+  const pair = (await agent().post("/device/start").send({})).body;
+  await a.post("/connect").send({ code: pair.code }).expect(403);
+  const previousTesters = process.env.ALPHA_TESTERS;
+  t.after(() => {
+    if (previousTesters === undefined) delete process.env.ALPHA_TESTERS;
+    else process.env.ALPHA_TESTERS = previousTesters;
+  });
+  process.env.ALPHA_TESTERS = "test@example.com";
+  await a
+    .post("/account/profile")
+    .send({ displayName: "Google tester", username: "google_tester" })
+    .expect(200);
+  const googleProfile = (await a.get("/api/v1/store")).body.account;
+  assert.equal(googleProfile.provider, "google");
+  assert.equal(googleProfile.email, "test@example.com");
+  await a
+    .post("/account/security")
+    .send({
+      email: "elsewhere@example.com",
+      currentPassword: "pretend-password-123",
+    })
+    .expect(400);
+  await a.post("/connect").send({ code: pair.code }).expect(200);
+  const approved = (await agent().post("/device/poll").send(pair)).body;
+  assert.match(approved.ticket, /^[a-f0-9]{64}$/);
 });
 test("Still Open alpha ownership and cloud save separation", async () => {
   const admin = agent(),
@@ -261,3 +278,118 @@ test("activation survives server reload and signout revokes cloud access", async
   await authorized().send({}).expect(403);
 });
 
+test("profile and credential changes preserve ownership and saves", async () => {
+  const request = () =>
+    require("supertest")
+      .agent(app)
+      .set("Host", "localhost:3210")
+      .set("Origin", process.env.ORIGIN);
+  await request()
+    .post("/account/profile")
+    .send({ username: "blocked" })
+    .expect(401);
+  const a = request(),
+    other = request(),
+    taken = request(),
+    password = "initial-password-123";
+  const name = "settings@example.com";
+  await a
+    .post("/auth")
+    .send({ action: "register", name, password })
+    .expect(200);
+  await other
+    .post("/auth")
+    .send({ action: "login", name, password })
+    .expect(200);
+  await taken
+    .post("/auth")
+    .send({ action: "register", name: "taken@example.com", password })
+    .expect(200);
+  const { DatabaseSync } = require("node:sqlite");
+  const database = new DatabaseSync(path.join(dir, "store.db"));
+  database
+    .prepare("INSERT INTO purchases VALUES(?,?,?)")
+    .run(name, 1, "settings-fixture");
+  database
+    .prepare("INSERT INTO progress(name,data) VALUES(?,?)")
+    .run(
+      name,
+      JSON.stringify([{ key: "StillOpen.Checkpoint", value: "saved" }]),
+    );
+  await a
+    .post("/account/profile")
+    .send({ displayName: "Jamie", username: "jamie_test" })
+    .expect(200);
+  await taken
+    .post("/account/profile")
+    .send({ username: "JAMIE_TEST" })
+    .expect(409);
+  const pair = (await request().post("/device/start").send({})).body;
+  await a.post("/connect").send({ code: pair.code }).expect(200);
+  const activation = (await request().post("/device/poll").send(pair)).body;
+  await a
+    .post("/account/security")
+    .send({
+      email: "new@example.com",
+      currentPassword: "wrong-password-123",
+      newPassword: "updated-password-123",
+    })
+    .expect(403);
+  await a
+    .post("/account/security")
+    .send({ email: "taken@example.com", currentPassword: password })
+    .expect(409);
+  await a
+    .post("/account/security")
+    .send({
+      email: "NEW@example.com",
+      currentPassword: password,
+      newPassword: "updated-password-123",
+    })
+    .expect(200);
+  const state = (await a.get("/api/v1/store")).body;
+  assert.equal(state.account.email, "new@example.com");
+  assert.equal(state.account.username, "jamie_test");
+  assert.equal(state.games[0].owned, true);
+  assert.equal((await other.get("/api/v1/store")).body.user, undefined);
+  await request()
+    .post("/device/state")
+    .set("Authorization", "Bearer " + activation.ticket)
+    .send({})
+    .expect(403);
+  await request()
+    .post("/auth")
+    .send({ action: "login", name, password: "updated-password-123" })
+    .expect(401);
+  await request()
+    .post("/auth")
+    .send({ action: "login", name: "new@example.com", password })
+    .expect(401);
+  await request()
+    .post("/auth")
+    .send({
+      action: "login",
+      name: "new@example.com",
+      password: "updated-password-123",
+    })
+    .expect(200);
+  await request()
+    .post("/auth")
+    .send({
+      action: "login",
+      name: "JAMIE_TEST",
+      password: "updated-password-123",
+    })
+    .expect(200);
+  assert.equal(
+    JSON.parse(
+      database.prepare("SELECT data FROM progress WHERE name=?").get(name).data,
+    )[0].value,
+    "saved",
+  );
+  assert.equal(
+    database.prepare("SELECT name FROM purchases WHERE name=?").get(name).name,
+    name,
+  );
+  database.close();
+});

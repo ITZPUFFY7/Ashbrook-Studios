@@ -219,6 +219,7 @@ app.get("/auth/google/callback", async (q, r) => {
     sql(
       "INSERT INTO google_identity(name,email) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET email=excluded.email",
     ).run(name, payload.email.toLowerCase());
+    accounts.ensure(name);
     signIn(q, r, name);
     r.redirect("/#library");
   } catch {
@@ -262,16 +263,21 @@ app.post(
         "Enter a valid email address.",
       );
       name = name.toLowerCase();
-      let u = sql("SELECT * FROM users WHERE name=?").get(name),
+      let u = action === "login" ? accounts.findUser(name) : undefined,
         salt = u?.salt || token(),
         hash = await derive(password, salt, 64);
-      if (action === "register")
+      if (action === "register") {
+        check(accounts.available(name), "Email already registered", 409);
         check(
           sql("INSERT OR IGNORE INTO users VALUES(?,?,?)").run(name, salt, hash)
             .changes,
           "Email already registered",
         );
-      else check(u && c.timingSafeEqual(hash, u.hash), "Incorrect login", 401);
+        accounts.ensure(name);
+      } else {
+        check(u && c.timingSafeEqual(hash, u.hash), "Incorrect login", 401);
+        name = u.name;
+      }
     }
     signIn(q, r, name);
     r.end();
@@ -281,6 +287,14 @@ const owned = (q, id) =>
   !!q.user &&
   !!sql("SELECT 1 FROM purchases WHERE name=? AND game=?").get(q.user, id);
 const tester = require("./cloud")(app, { sql, db, token, check, owned, game });
+const accounts = require("./accounts")(app, {
+  db,
+  sql,
+  check,
+  sessions,
+  signIn,
+  revoke: tester.revoke,
+});
 function game(id) {
   let row = sql("SELECT * FROM games WHERE id=?").get(id);
   check(row, "Game unavailable", 404);
@@ -289,6 +303,7 @@ function game(id) {
 app.get("/api/v1/store", (q, r) =>
   r.json({
     user: q.user?.startsWith("google:") ? "Google player" : q.user,
+    account: accounts.get(q.user),
     google: !!google,
     checkout: !!stripe,
     games: sql("SELECT id FROM games")

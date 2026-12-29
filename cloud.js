@@ -147,5 +147,9 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
     ).run(name);
     r.end();
   });
+  isTester.revoke = (name) => {
+    for (const [ticket, session] of playing)
+      if (session.name === name) playing.delete(ticket);
+  };
   return isTester;
 };

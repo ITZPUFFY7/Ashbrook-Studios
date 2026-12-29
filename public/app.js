@@ -16,7 +16,63 @@ const icons = {
 };
 const icon = (k) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}" ${k === "windows" ? 'fill="currentColor" stroke="none"' : ""}/></svg>`;
-let games, user, google, checkout, admin, page, id;
+let games, user, account, google, checkout, admin, page, id;
+function recentAccounts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("ashbrook.accounts") || "[]");
+    return Array.isArray(saved)
+      ? saved
+          .filter(
+            (item) =>
+              typeof item.email === "string" &&
+              typeof item.label === "string" &&
+              ["google", "email"].includes(item.provider),
+          )
+          .slice(0, 4)
+      : [];
+  } catch {
+    return [];
+  }
+}
+function accountMenu() {
+  if (!user)
+    return `<button data-login="login">${icon("user")}Sign in</button>`;
+  const label = admin
+    ? "Studio admin"
+    : account?.displayName ||
+      account?.username ||
+      account?.email ||
+      "My account";
+  const saved = recentAccounts();
+  return `<details class="account-menu"><summary>${icon("user")}<span>${esc(label)}</span><span aria-hidden="true">⌄</span></summary>
+    <div class="account-popover"><p>${esc(label)}<small>${esc(admin ? "Studio access" : account?.email)}</small></p>
+    ${admin ? '<a href="#admin">Studio dashboard</a>' : '<a href="#settings">Account settings</a><a href="#library">My library</a>'}
+    <button data-switch-account>Use another account</button>
+    ${saved.length ? '<small class="account-label">Accounts on this browser</small>' : ""}
+    ${saved.map((entry, i) => `<button data-saved-account="${i}"><span>${esc(entry.label)}</span><small>${entry.provider === "google" ? "Google" : esc(entry.email)}</small></button>`).join("")}
+    <button data-login="logout">Sign out</button></div></details>`;
+}
+function settingsPage() {
+  if (!account) return login("login");
+  return `<div class="settings-title"><a class="back" href="#">‹ Game library</a><h1>Account settings</h1></div>
+    <div class="grid settings-grid"><form data-task="account-profile"><h2>Your profile</h2>
+    <label>Display name<input name="displayName" maxlength="60" autocomplete="nickname" value="${esc(account.displayName)}"></label>
+    <label>Username<input name="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" value="${esc(account.username)}"></label>
+    <small>Use 3–24 letters, numbers or underscores. Your username also works for email account sign-in.</small>
+    <button class="primary">Save profile</button><p class="form-feedback" role="status" aria-live="polite"></p></form>
+    ${
+      account.provider === "google"
+        ? `<section class="settings-card"><h2>Google sign-in</h2><p>${esc(account.email)}</p><p>Your Google Account manages your email and password.</p>
+    <a class="btn" href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">Open Google Account settings ↗</a></section>`
+        : `<form data-task="account-security"><h2>Email and password</h2>
+    <label>Sign-in email<input required name="email" type="email" maxlength="254" autocomplete="email" value="${esc(account.email)}"></label>
+    <label>Current password<input required name="currentPassword" type="password" minlength="12" maxlength="256" autocomplete="current-password"></label>
+    <label>New password<input name="newPassword" type="password" minlength="12" maxlength="256" autocomplete="new-password"></label>
+    <label>Confirm new password<input name="confirmPassword" type="password" minlength="12" maxlength="256" autocomplete="new-password"></label>
+    <small>Use an email address you control. Email changes take effect immediately. Leave the new password fields empty to keep your current password. Saving signs out other website sessions and game cloud sessions. Offline play continues on activated PCs.</small>
+    <button class="primary">Save sign-in details</button><p class="form-feedback" role="status" aria-live="polite"></p></form>`
+    }</div>`;
+}
 async function post(url, data) {
   let opt =
       data instanceof FormData
@@ -96,7 +152,7 @@ function login(action) {
   const admin = action === "admin",
     register = action === "register",
     title = admin ? "Studio admin" : register ? "Create account" : "Sign in";
-  return `<form data-task="${action}"><h2>${title}</h2>${admin ? "" : `${google ? '<a class="btn google" href="/auth/google">Continue with Google</a>' : '<button type="button" disabled>Google sign-in · Coming soon</button>'}<small class="or">or use your email</small><label>Email address<input required name="name" type="email" autocomplete="email" placeholder="you@example.com"></label>`}<label>${admin ? "Private admin key" : "Ashbrook password"}<input required type="password" name="password" minlength="12" maxlength="256" autocomplete="${register ? "new-password" : "current-password"}"></label>${register ? "<small>Choose a new password with at least 12 characters. Never use your email password.</small>" : ""}<button class="primary">${admin ? "Sign in" : title}</button>${admin ? "" : `<button type="button" data-login="${register ? "login" : "register"}">${register ? "Sign in instead" : "Create account"}</button><small>Use the same sign-in method each time to access your library.</small>`}</form>`;
+  return `<form data-task="${action}"><h2>${title}</h2>${admin ? "" : `${google ? '<a class="btn google" href="/auth/google">Continue with Google</a>' : '<button type="button" disabled>Google sign-in · Coming soon</button>'}<small class="or">or use your email</small><label>${register ? "Email address" : "Email or username"}<input required name="name" type="${register ? "email" : "text"}" autocomplete="username" placeholder="${register ? "you@example.com" : "Email or username"}"></label>`}<label>${admin ? "Private admin key" : "Ashbrook password"}<input required type="password" name="password" minlength="12" maxlength="256" autocomplete="${register ? "new-password" : "current-password"}"></label>${register ? "<small>Choose a new password with at least 12 characters. Never use your email password.</small>" : ""}<button class="primary">${admin ? "Sign in" : title}</button>${admin ? "" : `<button type="button" data-login="${register ? "login" : "register"}">${register ? "Sign in instead" : "Create account"}</button><small>Use the same sign-in method each time to access your library.</small>`}</form>`;
 }
 
 function dashboard(g) {
@@ -113,7 +169,7 @@ function dashboard(g) {
 }
 async function render() {
   dialog.close();
-  ({ games, user, google, checkout } = await (
+  ({ games, user, account, google, checkout } = await (
     await fetch("/api/v1/store")
   ).json());
   try {
@@ -164,6 +220,27 @@ async function render() {
     // The optional file does not affect existing managed downloads.
   }
   admin = user === "@admin";
+  if (account?.email) {
+    try {
+      const entry = {
+        email: account.email,
+        label: account.displayName || account.username || account.email,
+        provider: account.provider,
+      };
+      localStorage.setItem(
+        "ashbrook.accounts",
+        JSON.stringify(
+          [
+            entry,
+            ...recentAccounts().filter(
+              (item) =>
+                item.email !== entry.email || item.provider !== entry.provider,
+            ),
+          ].slice(0, 4),
+        ),
+      );
+    } catch {}
+  }
   [page, id] = location.hash.slice(1).split("/");
   let g = games.find((x) => x.id == id) || games[0];
   $("header").innerHTML =
@@ -176,9 +253,7 @@ async function render() {
         ([k, v]) =>
           `<a class="${k === page || (!k && ["game", "history"].includes(page)) ? "active" : ""}" href="#${k}">${k === "library" ? icon("library") : ""}${v}</a>`,
       )
-      .join(
-        "",
-      )}</nav><button data-login="${user ? "logout" : "login"}">${icon("user")}${user ? "Sign out" : "Sign in"}</button></div>`;
+      .join("")}</nav>${accountMenu()}</div>`;
   if (page === "connect") sessionStorage.setItem("linkGame", "1");
   if (page === "library" && user && sessionStorage.getItem("linkGame")) {
     location.hash = "connect";
@@ -186,12 +261,16 @@ async function render() {
   }
   if (page !== "connect") sessionStorage.removeItem("linkGame");
   let body = "";
-  if (page === "connect")
+  if (page === "settings")
+    body = admin
+      ? "Sign in with a player account to edit your profile."
+      : settingsPage();
+  else if (page === "connect")
     body = admin
       ? "Sign out of admin and sign in with your player account."
       : !user
         ? login("login")
-        : `<form data-task="connect"><h2>Link Still Open</h2><p>Signed in as ${esc(user)}. Enter the code displayed by your game. Only link a game running on your own PC.</p><label>Game code<input required name="code" autocomplete="off" maxlength="10" minlength="10"></label><button class="primary">Play with this account</button></form>`;
+        : `<form data-task="connect"><h2>Link Still Open</h2><p>Signed in as ${esc(account?.displayName || account?.username || account?.email || user)}. Enter the code displayed by your game. Only link a game running on your own PC.</p><label>Game code<input required name="code" autocomplete="off" maxlength="10" minlength="10"></label><button class="primary">Play with this account</button></form>`;
   else if (page === "linked")
     body = "<h2>Game connected</h2><p>Return to Still Open to play.</p>";
   else if (page === "admin")
@@ -235,7 +314,21 @@ document.onclick = async (e) => {
   let b = e.target.closest("button");
   if (!b) return;
   let d = b.dataset;
+  if (b.closest(".account-popover")) b.closest("details").open = false;
   try {
+    if ("switchAccount" in d || "savedAccount" in d) {
+      const selected =
+        "savedAccount" in d ? recentAccounts()[Number(d.savedAccount)] : null;
+      await post("/auth", { action: "logout" });
+      await render();
+      if (selected?.provider === "google") {
+        location.href = "/auth/google";
+        return;
+      }
+      modal(login("login"));
+      if (selected) dialog.querySelector("[name=name]").value = selected.email;
+      return;
+    }
     if (b.classList.contains("close")) dialog.close();
     if (d.login && d.login !== "logout" && page === "connect")
       sessionStorage.setItem("linkGame", "1");
@@ -293,6 +386,35 @@ document.onsubmit = async (e) => {
   btn.disabled = true;
   btn.textContent = a === "upload" ? "Uploading…" : "Please wait…";
   try {
+    if (a === "account-profile" || a === "account-security") {
+      if (a === "account-security" && v.newPassword !== v.confirmPassword)
+        throw Error("The new passwords do not match.");
+      await post(
+        a === "account-profile" ? "/account/profile" : "/account/security",
+        v,
+      );
+      if (a === "account-security") {
+        try {
+          localStorage.setItem(
+            "ashbrook.accounts",
+            JSON.stringify(
+              recentAccounts().filter(
+                (item) =>
+                  item.email !== account.email ||
+                  item.provider !== account.provider,
+              ),
+            ),
+          );
+        } catch {}
+      }
+      await render();
+      const feedback = document.querySelector(
+        'form[data-task="' + a + '"] .form-feedback',
+      );
+      feedback.textContent =
+        a === "account-profile" ? "Profile saved." : "Sign-in details updated.";
+      return;
+    }
     if (a === "connect") {
       await post("/connect", { code: v.code.trim().toUpperCase() });
       location.hash = "linked";
@@ -311,7 +433,9 @@ document.onsubmit = async (e) => {
     else await post("/auth", { action: a, ...v });
     await render();
   } catch (err) {
-    alert(err.message);
+    const feedback = f.querySelector(".form-feedback");
+    if (feedback) feedback.textContent = err.message;
+    else alert(err.message);
   } finally {
     btn.disabled = false;
     btn.textContent = title;
@@ -322,3 +446,14 @@ window.onhashchange = () => {
   render();
 };
 render();
+document.addEventListener("click", (event) => {
+  const menu = document.querySelector(".account-menu");
+  if (menu && !menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener("keydown", (event) => {
+  const menu = document.querySelector(".account-menu");
+  if (event.key === "Escape" && menu?.open) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
+});
