@@ -1,11 +1,18 @@
 {
   "1": {
-    "version": "0.1.3",
-    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.3/StillOpen-0.1.3-Setup.exe",
-    "date": "2026-12-29T04:15:20Z",
-    "size": 125454201,
-    "notes": "Unfinished alpha for Windows.\n\n• Three independent save slots.\n• 13 individual customer houses.\n• Updated local saves and cloud synchronization.\n\nHighly unstable. Expect bugs, crashes and incomplete features. Live-account cloud synchronization still needs end-to-end testing.",
+    "version": "0.1.4",
+    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.4/StillOpen-0.1.4-Setup.exe",
+    "date": "2026-12-29T04:43:43Z",
+    "size": 125454228,
+    "notes": "Still Open is free for everyone. Sign in with your own Ashbrook account for three personal save slots and cloud sync. Internet is required for first sign-in. Offline play is available afterward. This unsigned Windows alpha is unfinished and may crash.",
     "history": [
+      {
+        "version": "0.1.4",
+        "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.4/StillOpen-0.1.4-Setup.exe",
+        "date": "2026-12-29T04:43:43Z",
+        "size": 125454228,
+        "notes": "Still Open is free for everyone. Sign in with your own Ashbrook account for three personal save slots and cloud sync. Internet is required for first sign-in. Offline play is available afterward. This unsigned Windows alpha is unfinished and may crash."
+      },
       {
         "version": "0.1.3",
         "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.3/StillOpen-0.1.3-Setup.exe",
