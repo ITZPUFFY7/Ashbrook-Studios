@@ -98,8 +98,24 @@ function cta(g, b = latest(g)) {
   if (!b) return '<span class="tag">First build pending</span>';
   return `<a class="btn primary" href="/download/${b.id}">${icon("download")} Download v${esc(b.version)}</a>`;
 }
+const isStillOpen = (game) => game.title === "Still Open";
+
+function aboutPage() {
+  const game = games.find(isStillOpen);
+  return `<section class="grid creator">
+    <div>
+      <h1>Jamie Tan</h1>
+      <p>Hi, I’m Jamie! I make horror games at Ashbrook Studios. I created <em>Still Open</em> in Unity.</p>
+      <p>I wanted you to get to know the regulars at Pine Ridge Market. After a few shifts, you can tell who’s going to ask about Emily’s family and who just wants to pay and go home.</p>
+      <p>Then a stranger asks how long it takes you to walk home. I wanted that one question to stay with you all the way down County Road 8.</p>
+      ${game ? `<a class="btn primary" href="#game/${game.id}">View Still Open ${icon("arrow")}</a>` : ""}
+    </div>
+    <img src="/screenshots/counter.png" alt="Emily’s view of Pine Ridge Market from the checkout counter" />
+  </section>`;
+}
+
 function card(g) {
-  return `<a class="entry" href="#game/${g.id}"><div>${art(g)}<div><h3>${esc(g.title)}</h3><small>${esc(g.genre)}</small></div></div><span>${icon("windows")} Windows 11${latest(g)?.macUrl ? " + macOS" : ""}</span><span>${esc(g.stage)} ${latest(g) ? "· v" + esc(latest(g).version) : ""}</span><em>Free to play</em><span class="go">›</span></a>`;
+  return `<a class="entry" href="#game/${g.id}"><div>${art(g)}<div><h3>${esc(g.title)}</h3><small>${esc(g.genre)}${isStillOpen(g) ? " · Made by Jamie Tan" : ""}</small></div></div><span>${icon("windows")} Windows 11${latest(g)?.macUrl ? " + macOS" : ""}</span><span>${esc(g.stage)} ${latest(g) ? "· v" + esc(latest(g).version) : ""}</span><em>Free to play</em><span class="go">›</span></a>`;
 }
 function catalog() {
   return `<div class="intro"><h1>Game library</h1><label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Search games" aria-label="Search games"></label></div><div class="tools"><small id="total"></small></div><section class="list"><div class="head"><span>Game</span><span>Platform</span><span>Release</span><span>Access</span></div><div id="results"></div></section>`;
@@ -248,6 +264,7 @@ async function render() {
     `<div class="wrap row"><a class="logo" href="#">Ashbrook <span>Studios</span></a><nav>${[
       ["", "Games"],
       ["updates", "Updates"],
+      ["about", "About"],
       ["library", "My library"],
     ]
       .map(
@@ -289,10 +306,11 @@ async function render() {
           : "<p>Play for free. Use this account in the game to return to your three save slots.</p>" +
             games.map(card).join(""));
   else if (page === "updates") body = "<h2>All updates</h2>" + feed(games);
+  else if (page === "about") body = aboutPage();
   else if (page === "history")
     body = `<a href="#game/${g.id}">← ${esc(g.title)}</a><h2>Version history</h2>${versionHistory(g)}`;
   else if (page === "game")
-    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><h1>${esc(g.title)}</h1><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows 11${latest(g)?.macUrl ? " + macOS" : ""} · Free to play</div><p>Download for free. Sign in with your own Ashbrook account to play. Each account has three separate save slots. After the first online sign-in, you can play offline.</p>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${latest(g)?.macUrl ? "Windows 11 (64-bit) or macOS 12 or later on Apple silicon. Internet is required for the first sign-in." : esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
+    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><div><h1>${esc(g.title)}</h1>${isStillOpen(g) ? '<a class="byline" href="#about">Made by Jamie Tan</a>' : ""}</div><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows 11${latest(g)?.macUrl ? " + macOS" : ""} · Free to play</div><p>Download for free. Sign in with your own Ashbrook account to play. Each account has three separate save slots. After the first online sign-in, you can play offline.</p>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${latest(g)?.macUrl ? "Windows 11 (64-bit) or macOS 12 or later on Apple silicon. Internet is required for the first sign-in." : esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
   else body = catalog();
   $("main").innerHTML = '<div class="wrap inner">' + body + "</div>";
   if ($("#results")) filter();
