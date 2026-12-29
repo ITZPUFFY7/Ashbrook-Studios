@@ -1,13 +1,22 @@
 {
   "1": {
-    "version": "0.1.5",
-    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.5/StillOpen-0.1.5-Setup.exe",
-    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.5/StillOpen-0.1.5-macOS.zip",
-    "macSize": 63051406,
-    "size": 125454716,
-    "date": "2026-12-29T16:01:39Z",
-    "notes": "Still Open v0.1.5 for Windows 11 and macOS 12+ on Apple silicon. Unzip the Mac download and move Still Open.app to Applications. Sign in with your Ashbrook account for three personal save slots, cloud sync and offline play after activation. This is an unfinished alpha. The macOS build is experimental, lacks Apple notarization, and has not been playtested on a Mac.",
+    "version": "0.1.6",
+    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.6/StillOpen-0.1.6-Setup.exe",
+    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.6/StillOpen-0.1.6-macOS.zip",
+    "macSize": 63750323,
+    "size": 126153934,
+    "date": "2026-12-29T21:44:37Z",
+    "notes": "Still Open v0.1.6 for Windows 11 and macOS 12+ on Apple silicon.\n\n• The register shift now lasts ten minutes, with 13 scheduled arrivals.\n• Updated customer movement, basket handling and checkout dialogue.\n• Improved item handling, character expressions, lighting and sound.\n• Revised the home interior and story events, with fixes for interactions across floors.\n\nSign in with your Ashbrook account for three personal save slots and cloud sync. The first sign-in requires internet.\n\nThis unfinished alpha may crash. The Windows installer is unsigned. The experimental Mac build is not notarized or playtested on a Mac. Unzip it and move Still Open.app to Applications.",
     "history": [
+      {
+        "version": "0.1.6",
+        "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.6/StillOpen-0.1.6-Setup.exe",
+        "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.6/StillOpen-0.1.6-macOS.zip",
+        "macSize": 63750323,
+        "size": 126153934,
+        "date": "2026-12-29T21:44:37Z",
+        "notes": "Still Open v0.1.6 for Windows 11 and macOS 12+ on Apple silicon.\n\n• The register shift now lasts ten minutes, with 13 scheduled arrivals.\n• Updated customer movement, basket handling and checkout dialogue.\n• Improved item handling, character expressions, lighting and sound.\n• Revised the home interior and story events, with fixes for interactions across floors.\n\nSign in with your Ashbrook account for three personal save slots and cloud sync. The first sign-in requires internet.\n\nThis unfinished alpha may crash. The Windows installer is unsigned. The experimental Mac build is not notarized or playtested on a Mac. Unzip it and move Still Open.app to Applications."
+      },
       {
         "version": "0.1.5",
         "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.5/StillOpen-0.1.5-Setup.exe",

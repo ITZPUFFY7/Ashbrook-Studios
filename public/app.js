@@ -168,7 +168,7 @@ function login(action) {
   const admin = action === "admin",
     register = action === "register",
     title = admin ? "Studio admin" : register ? "Create account" : "Sign in";
-  return `<form data-task="${action}"><h2>${title}</h2>${admin ? "" : `${google ? '<a class="btn google" href="/auth/google">Continue with Google</a>' : '<button type="button" disabled>Google sign-in · Coming soon</button>'}<small class="or">or use your email</small><label>${register ? "Email address" : "Email or username"}<input required name="name" type="${register ? "email" : "text"}" autocomplete="username" placeholder="${register ? "you@example.com" : "Email or username"}"></label>`}<label>${admin ? "Private admin key" : "Ashbrook password"}<input required type="password" name="password" minlength="12" maxlength="256" autocomplete="${register ? "new-password" : "current-password"}"></label>${register ? "<small>Choose a new password with at least 12 characters. Never use your email password.</small>" : ""}<button class="primary">${admin ? "Sign in" : title}</button>${admin ? "" : `<button type="button" data-login="${register ? "login" : "register"}">${register ? "Sign in instead" : "Create account"}</button><small>Use the same sign-in method each time to access your library.</small>`}</form>`;
+  return `<form data-task="${action}"><h2>${title}</h2>${admin ? "" : `${google ? '<a class="btn google" href="/auth/google">Continue with Google</a>' : '<button type="button" disabled>Google sign-in · Coming soon</button>'}<small class="or">or use your email</small><label>${register ? "Email address" : "Email or username"}<input required name="name" type="${register ? "email" : "text"}" autocomplete="username" placeholder="${register ? "you@example.com" : "Email or username"}"></label>`}<label>${admin ? "Studio admin password" : "Ashbrook password"}<input required type="password" name="password" minlength="12" maxlength="256" autocomplete="${register ? "new-password" : "current-password"}"></label>${register ? "<small>Choose a new password with at least 12 characters. Never use your email password.</small>" : ""}<button class="primary">${admin ? "Sign in" : title}</button>${admin ? "" : `<button type="button" data-login="${register ? "login" : "register"}">${register ? "Sign in instead" : "Create account"}</button><small>Use the same sign-in method each time to access your library.</small>`}</form>`;
 }
 
 function dashboard(g) {
@@ -319,7 +319,7 @@ async function render() {
 
 const defaultScreenshots = [
   ["street", "County Road 8 after closing"],
-  ["counter", "A customer arrives at Pine Ridge Market"],
+  ["counter", "Waiting for the next customer at Pine Ridge Market"],
   ["shop", "The view across the grocery aisles"],
   ["alarm", "Checking the cooler alarm"],
   ["porch", "The neighborhood from the front porch"],
@@ -332,7 +332,7 @@ function gallery(g) {
     ? g.shots.map((url, i) => [url, `Game screenshot ${i + 1}`])
     : g.id == 1
       ? defaultScreenshots.map(([name, caption]) => [
-          `/screenshots/${name}.png`,
+          `/screenshots/0.1.6/${name}.png`,
           caption,
         ])
       : [];
