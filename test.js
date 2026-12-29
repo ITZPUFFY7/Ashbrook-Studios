@@ -135,6 +135,14 @@ test("Google callback creates only player sessions", async (t) => {
     );
     await a.post("/manage/game").send({}).expect(403);
   }
+  const pair=(await agent().post("/device/start").send({})).body;
+  await a.post("/connect").send({code:pair.code}).expect(403);
+  const previousTesters=process.env.ALPHA_TESTERS;
+  t.after(()=>{if(previousTesters===undefined)delete process.env.ALPHA_TESTERS;else process.env.ALPHA_TESTERS=previousTesters;});
+  process.env.ALPHA_TESTERS="test@example.com";
+  await a.post("/connect").send({code:pair.code}).expect(200);
+  const approved=(await agent().post("/device/poll").send(pair)).body;
+  assert.match(approved.ticket,/^[a-f0-9]{64}$/);
 });
 test("Still Open alpha ownership and cloud save separation", async () => {
   const admin = agent(),
@@ -200,3 +208,56 @@ test("Still Open alpha ownership and cloud save separation", async () => {
     .expect(200);
   await a.get("/download/" + id).expect(403);
 });
+
+test("activation survives server reload and signout revokes cloud access", async () => {
+  const admin = agent(),
+    player = agent(),
+    name = "offline@example.com";
+  await admin
+    .post("/auth")
+    .send({
+      action: "admin",
+      password: fs.readFileSync(path.join(dir, "admin-key.txt"), "utf8"),
+    })
+    .expect(200);
+  await player
+    .post("/auth")
+    .send({ action: "register", name, password: "offline-fixture-password" })
+    .expect(200);
+  await admin.post("/manage/tester").send({ name }).expect(200);
+  const pair = (await agent().post("/device/start").send({})).body;
+  await player.post("/connect").send({ code: pair.code }).expect(200);
+  const activation = (await agent().post("/device/poll").send(pair)).body;
+  assert.match(activation.account, /^[a-f0-9]{64}$/);
+  delete require.cache[require.resolve("./server")];
+  const restarted = require("./server");
+  const client = () =>
+    require("supertest")
+      .agent(restarted)
+      .set("Host", "localhost:3210")
+      .set("Origin", process.env.ORIGIN);
+  const authorized = () =>
+    client()
+      .post("/device/state")
+      .set("Authorization", "Bearer " + activation.ticket);
+  await authorized().send({}).expect(200);
+  const entries = [{ key: "StillOpen.Checkpoint", value: "x".repeat(2000) }];
+  await client()
+    .post("/device/save")
+    .set("Authorization", "Bearer " + activation.ticket)
+    .send({ revision: 0, entries })
+    .expect(200);
+  assert.deepEqual((await authorized().send({})).body.entries, entries);
+  await client()
+    .post("/device/save")
+    .set("Authorization", "Bearer " + activation.ticket)
+    .send({ revision: 0, entries })
+    .expect(409);
+  await client()
+    .post("/device/signout")
+    .set("Authorization", "Bearer " + activation.ticket)
+    .send({})
+    .expect(200);
+  await authorized().send({}).expect(403);
+});
+

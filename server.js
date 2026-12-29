@@ -216,6 +216,9 @@ app.get("/auth/google/callback", async (q, r) => {
       token(),
       c.randomBytes(64),
     );
+    sql(
+      "INSERT INTO google_identity(name,email) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET email=excluded.email",
+    ).run(name, payload.email.toLowerCase());
     signIn(q, r, name);
     r.redirect("/#library");
   } catch {

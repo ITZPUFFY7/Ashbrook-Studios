@@ -7,6 +7,9 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS activations(hash TEXT PRIMARY KEY,name TEXT NOT NULL REFERENCES users)",
   );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS google_identity(name TEXT PRIMARY KEY REFERENCES users,email TEXT NOT NULL)",
+  );
   const hash = (value) => createHash("sha256").update(value).digest("hex");
   function sessionFor(q) {
     const value = q.get("Authorization")?.replace(/^Bearer /, "");
@@ -28,14 +31,21 @@ module.exports = function (app, { sql, db, token, check, owned, game }) {
   }
   const waiting = new Map(),
     playing = new Map();
-  const isTester = (name) =>
-    !!name &&
-    (!!sql("SELECT 1 FROM testers WHERE name=?").get(name) ||
-      (process.env.ALPHA_TESTERS || "")
-        .split(",")
-        .map((email) => email.trim().toLowerCase())
-        .filter(Boolean)
-        .includes(name));
+  const isTester = (name) => {
+    if (!name) return false;
+    const verifiedEmail = sql(
+      "SELECT email FROM google_identity WHERE name=?",
+    ).get(name)?.email;
+    const allowed = (process.env.ALPHA_TESTERS || "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+    return (
+      !!sql("SELECT 1 FROM testers WHERE name=?").get(name) ||
+      allowed.includes(name) ||
+      (!!verifiedEmail && allowed.includes(verifiedEmail))
+    );
+  };
   const canPlay = (name) =>
     name &&
     name !== "@admin" &&
