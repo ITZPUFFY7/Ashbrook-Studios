@@ -59,8 +59,9 @@ db.exec(
 const app = express(),
   sessions = new Map(),
   stripe =
-    env.STRIPE_SECRET_KEY?.startsWith("sk_test_") && env.STRIPE_WEBHOOK_SECRET
-      ? require("stripe")(env.STRIPE_SECRET_KEY)
+    env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_") &&
+    env.STRIPE_WEBHOOK_SECRET
+      ? require("stripe")(env.STRIPE_SECRET_KEY.trim())
       : null;
 if (secure) app.set("trust proxy", env.RENDER === "true" ? 1 : "loopback");
 app.get("/healthz", (req, res) => res.status(200).send("ok"));
@@ -551,6 +552,29 @@ app.post("/manage/build/:id", (q, r) => {
 app.use(express.static(path.join(__dirname, "public"), { dotfiles: "deny" }));
 app.use((e, q, r, next) => {
   if (r.headersSent) return next(e);
+  if (
+    q.path.startsWith("/buy/") &&
+    typeof e.type === "string" &&
+    e.type.startsWith("Stripe")
+  ) {
+    console.error("Stripe checkout failed", {
+      type: e.type,
+      code: e.code,
+      param: e.param,
+      requestId: e.requestId,
+    });
+    if (e.type === "StripeAuthenticationError")
+      return r
+        .status(502)
+        .send(
+          "Stripe rejected the test secret key. Replace STRIPE_SECRET_KEY in Render with the sandbox secret key.",
+        );
+    const message = String(e.message || "Stripe could not create checkout.")
+      .replace(/(?:sk|rk|pk)_(?:test|live)_[^\s"']+/g, "[hidden key]")
+      .replace(/whsec_[^\s"']+/g, "[hidden secret]")
+      .slice(0, 500);
+    return r.status(502).send("Stripe checkout: " + message);
+  }
   r.status(e.status || 400).send(
     e.status && e.status < 500 && e.type === undefined
       ? e.message

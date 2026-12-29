@@ -441,3 +441,26 @@ test("test checkout supports GitHub installers and uses the server price", async
   assert.equal(checkout.success_url, process.env.ORIGIN + "/#library/paid");
   assert.deepEqual(checkout.payment_method_types, ["card"]);
 });
+test("checkout reports Stripe errors without exposing keys", async (t) => {
+  const prototype =
+    require("stripe")("sk_test_fixture").checkout.sessions.constructor
+      .prototype;
+  const player = agent();
+  await player
+    .post("/auth")
+    .send({
+      action: "register",
+      name: "error-report@example.com",
+      password: "error-report-password",
+    })
+    .expect(200);
+  t.mock.method(prototype, "create", async () => {
+    throw Object.assign(
+      Error("Invalid API Key provided: sk_test_secret_fixture"),
+      { type: "StripeAuthenticationError" },
+    );
+  });
+  const result = await player.post("/buy/1").send({}).expect(502);
+  assert(result.text.includes("Stripe rejected"));
+  assert(!result.text.includes("sk_test_secret_fixture"));
+});
