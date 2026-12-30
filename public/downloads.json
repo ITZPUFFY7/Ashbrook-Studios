@@ -1,14 +1,24 @@
 {
   "1": {
-    "version": "0.1.9",
-    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.9/StillOpen-0.1.9-Setup.exe",
-    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.9/StillOpen-0.1.9-macOS.zip",
-    "macSize": 121657576,
+    "version": "0.1.10",
+    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.10/StillOpen-0.1.10-Setup.exe",
+    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.10/StillOpen-0.1.10-macOS.zip",
+    "macSize": 132614017,
     "macUniversal": true,
-    "size": 164314076,
-    "date": "2026-12-30T04:30:43Z",
-    "notes": "Still Open v0.1.9 is free for Windows 11 and macOS 12 or later on Intel and Apple silicon.\n\n• Every shift now lasts five minutes. On the first night, the smiling man arrives after you close the store.\n• Each of the 13 regulars has a distinct voice and different conversations across the seven days. Emily speaks your selected reply or answers automatically when the timer runs out.\n• From Day 2 onward, look for the stranger near the entrance, in the aisles and behind the counter. He backs away from the shelves and walks out of sight.\n• Improved lighting at the register and along the outer aisles. Fixed the kitchen shelf lighting and the order of returning customers.\n\nSign in with your Ashbrook account for three personal save slots. The first sign-in requires internet. You can play offline afterward.\n\nThis is an unfinished alpha. The Windows installer is unsigned. The experimental Mac app is unnotarized and has yet to be playtested on a Mac. Unzip it and move Still Open.app to Applications.",
+    "size": 175283250,
+    "date": "2026-12-30T20:02:26Z",
+    "notes": "Still Open v0.1.10 is free for Windows 11 and macOS 12 or later on Intel and Apple silicon.\n\n• Explore seven nights of new story objectives. After each five-minute shift, follow the clues, avoid the stranger and find your way home.\n• Choose to stay silent or let Emily answer when the timer runs out. Customers now react to the weather outside.\n• Encounters drain sanity. Conversation and food can restore it. Below 20, Emily may see a figure that fades away.\n• Turn around after putting away the receipt on Night 2. The stranger now lunges into view, and a shove pushes him back.\n• Return home through the front entrance. Find snacks in the house and explore the newly furnished rooms.\n• Updated lighting, reflections, and textures. Fixed the market sign and a ray tracing freeze on supported Windows hardware.\n\nSign in with your Ashbrook account for three personal save slots. The first sign-in requires internet. You can play offline afterward.\n\nThis is an unfinished alpha. The Windows installer is unsigned. The experimental Mac app is unnotarized and has yet to be playtested on a Mac. Unzip it and move Still Open.app to Applications.",
     "history": [
+      {
+        "version": "0.1.10",
+        "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.10/StillOpen-0.1.10-Setup.exe",
+        "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.10/StillOpen-0.1.10-macOS.zip",
+        "macSize": 132614017,
+        "macUniversal": true,
+        "size": 175283250,
+        "date": "2026-12-30T20:02:26Z",
+        "notes": "Still Open v0.1.10 is free for Windows 11 and macOS 12 or later on Intel and Apple silicon.\n\n• Explore seven nights of new story objectives. After each five-minute shift, follow the clues, avoid the stranger and find your way home.\n• Choose to stay silent or let Emily answer when the timer runs out. Customers now react to the weather outside.\n• Encounters drain sanity. Conversation and food can restore it. Below 20, Emily may see a figure that fades away.\n• Turn around after putting away the receipt on Night 2. The stranger now lunges into view, and a shove pushes him back.\n• Return home through the front entrance. Find snacks in the house and explore the newly furnished rooms.\n• Updated lighting, reflections, and textures. Fixed the market sign and a ray tracing freeze on supported Windows hardware.\n\nSign in with your Ashbrook account for three personal save slots. The first sign-in requires internet. You can play offline afterward.\n\nThis is an unfinished alpha. The Windows installer is unsigned. The experimental Mac app is unnotarized and has yet to be playtested on a Mac. Unzip it and move Still Open.app to Applications."
+      },
       {
         "version": "0.1.9",
         "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.9/StillOpen-0.1.9-Setup.exe",
