@@ -90,7 +90,7 @@ const art = (g) => (g.cover ? `<img src="${esc(g.cover)}" alt="">` : "");
 const latest = (g) => g.builds.find((b) => b.id === g.latest);
 function cta(g, b = latest(g)) {
   if (b?.macUrl)
-    return `<a class="btn primary" href="${esc(b.url)}" download>${icon("download")} Windows 11 · v${esc(b.version)}</a><a class="btn primary" href="${esc(b.macUrl)}" download>${icon("download")} macOS (Apple silicon) · v${esc(b.version)}</a>`;
+    return `<a class="btn primary" href="${esc(b.url)}" download>${icon("download")} Windows 11 · v${esc(b.version)}</a><a class="btn primary" href="${esc(b.macUrl)}" download>${icon("download")} macOS (${b.macUniversal ? "Intel + Apple silicon" : "Apple silicon"}) · v${esc(b.version)}</a>`;
   if (b?.external)
     return `<a class="btn primary" href="${esc(b.url)}" download>${icon("download")} Download v${esc(b.version)}</a>`;
   if (!b && g.downloadUrl)
@@ -219,6 +219,7 @@ async function render() {
               date: Date.parse(item.date),
               size: item.size,
               macSize: item.macSize,
+              macUniversal: item.macUniversal === true,
               notes: item.notes || "",
               url: item.url,
               macUrl: URL.canParse(item.macUrl) && new URL(item.macUrl).protocol === "https:" ? item.macUrl : null,
@@ -311,7 +312,7 @@ async function render() {
   else if (page === "history")
     body = `<a href="#game/${g.id}">← ${esc(g.title)}</a><h2>Version history</h2>${versionHistory(g)}`;
   else if (page === "game")
-    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><div><h1>${esc(g.title)}</h1>${isStillOpen(g) ? '<a class="byline" href="#about">Made by Jamie Tan</a>' : ""}</div><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows 11${latest(g)?.macUrl ? " + macOS" : ""} · Free to play</div><p>Download for free. Sign in with your own Ashbrook account to play. Each account has three separate save slots. After the first online sign-in, you can play offline.</p>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${latest(g)?.macUrl ? "Windows 11 (64-bit) or macOS 12 or later on Apple silicon. Internet is required for the first sign-in." : esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
+    body = `<a class="back" href="#">‹ Game library</a><div class="intro"><div><h1>${esc(g.title)}</h1>${isStillOpen(g) ? '<a class="byline" href="#about">Made by Jamie Tan</a>' : ""}</div><div class="actions">${g.trailer ? `<button data-video="${g.id}">Watch trailer</button>` : ""}${cta(g)}</div></div><div class="meta">${esc(g.genre)} · ${esc(g.stage)} · Windows 11${latest(g)?.macUrl ? " + macOS" : ""} · Free to play</div><p>Download for free. Sign in with your own Ashbrook account to play. Each account has three separate save slots. After the first online sign-in, you can play offline.</p>${gallery(g)}<div class="grid"><div>${g.cover ? `<div class="shot">${art(g)}</div>` : ""}<h2>About the game</h2>${g.stage === "Unfinished Alpha" ? '<p class="development-notice">Highly unstable. Expect frequent bugs, crashes, and incomplete features.</p>' : ""}<p>${esc(g.description)}</p><h3>System requirements</h3><p>${latest(g)?.macUrl ? `Windows 11 (64-bit) or macOS 12 or later on ${latest(g).macUniversal ? "Intel or Apple silicon" : "Apple silicon"}. Internet is required for the first sign-in.` : esc(g.requirements)}</p></div><div><h2>Version history</h2>${versionHistory(g)}</div></div>`;
   else body = catalog();
   $("main").innerHTML = '<div class="wrap inner">' + body + "</div>";
   if ($("#results")) filter();
@@ -319,7 +320,7 @@ async function render() {
 
 const defaultScreenshots = [
   ["street", "County Road 8 after closing"],
-  ["counter", "Waiting for the next customer at Pine Ridge Market"],
+  ["counter", "Scanning groceries and answering a customer at Pine Ridge Market"],
   ["shop", "The view across the grocery aisles"],
   ["alarm", "Checking the cooler alarm"],
   ["porch", "The neighborhood from the front porch"],
@@ -332,7 +333,7 @@ function gallery(g) {
     ? g.shots.map((url, i) => [url, `Game screenshot ${i + 1}`])
     : g.id == 1
       ? defaultScreenshots.map(([name, caption]) => [
-          `/screenshots/0.1.6/${name}.png`,
+          `/screenshots/${["counter", "shop", "smile"].includes(name) ? "0.1.7" : "0.1.6"}/${name}.png`,
           caption,
         ])
       : [];

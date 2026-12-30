@@ -1,13 +1,24 @@
 {
   "1": {
-    "version": "0.1.6",
-    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.6/StillOpen-0.1.6-Setup.exe",
-    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.6/StillOpen-0.1.6-macOS.zip",
-    "macSize": 63750323,
-    "size": 126153934,
-    "date": "2026-12-29T21:44:37Z",
-    "notes": "Still Open v0.1.6 for Windows 11 and macOS 12+ on Apple silicon.\n\n• The register shift now lasts ten minutes, with 13 scheduled arrivals.\n• Updated customer movement, basket handling and checkout dialogue.\n• Improved item handling, character expressions, lighting and sound.\n• Revised the home interior and story events, with fixes for interactions across floors.\n\nSign in with your Ashbrook account for three personal save slots and cloud sync. The first sign-in requires internet.\n\nThis unfinished alpha may crash. The Windows installer is unsigned. The experimental Mac build is not notarized or playtested on a Mac. Unzip it and move Still Open.app to Applications.",
+    "version": "0.1.7",
+    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.7/StillOpen-0.1.7-Setup.exe",
+    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.7/StillOpen-0.1.7-macOS.zip",
+    "macSize": 88911366,
+    "macUniversal": true,
+    "size": 131449973,
+    "date": "2026-12-30T00:24:47Z",
+    "notes": "Still Open v0.1.7 is free for Windows 11 and macOS 12 or later. The Mac app supports Intel and Apple silicon.\n\n• Fixed customer queues that could stall before checkout.\n• Repaired the stranger's dialogue and bedroom photo recordings. Customers now finish speaking before the next line starts.\n• Adjusted character collars and necks, and improved spacing around the register.\n• Restored the reply menu and added a bag stand for scanned groceries. Customers carry their bags away.\n• Snacks replenish until the shelf runs out. Restock from the stockroom. At zero hunger, Emily walks more slowly and gets a reminder to eat.\n• Checkpoint restarts preserve completed sales. Older closing saves resume with a smaller queue. Saving during a bite no longer loses food.\n\nSign in with your Ashbrook account for three personal save slots. The first sign-in requires internet. You can play offline afterward.\n\nThis is an unfinished alpha. The Windows installer is unsigned. The experimental Mac app is unnotarized and has yet to be playtested on a Mac. Unzip it and move Still Open.app to Applications.",
     "history": [
+      {
+        "version": "0.1.7",
+        "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.7/StillOpen-0.1.7-Setup.exe",
+        "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.7/StillOpen-0.1.7-macOS.zip",
+        "macSize": 88911366,
+        "macUniversal": true,
+        "size": 131449973,
+        "date": "2026-12-30T00:24:47Z",
+        "notes": "Still Open v0.1.7 is free for Windows 11 and macOS 12 or later. The Mac app supports Intel and Apple silicon.\n\n• Fixed customer queues that could stall before checkout.\n• Repaired the stranger's dialogue and bedroom photo recordings. Customers now finish speaking before the next line starts.\n• Adjusted character collars and necks, and improved spacing around the register.\n• Restored the reply menu and added a bag stand for scanned groceries. Customers carry their bags away.\n• Snacks replenish until the shelf runs out. Restock from the stockroom. At zero hunger, Emily walks more slowly and gets a reminder to eat.\n• Checkpoint restarts preserve completed sales. Older closing saves resume with a smaller queue. Saving during a bite no longer loses food.\n\nSign in with your Ashbrook account for three personal save slots. The first sign-in requires internet. You can play offline afterward.\n\nThis is an unfinished alpha. The Windows installer is unsigned. The experimental Mac app is unnotarized and has yet to be playtested on a Mac. Unzip it and move Still Open.app to Applications."
+      },
       {
         "version": "0.1.6",
         "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.6/StillOpen-0.1.6-Setup.exe",
