@@ -1,14 +1,24 @@
 {
   "1": {
-    "version": "0.1.8",
-    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.8/StillOpen-0.1.8-Setup.exe",
-    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.8/StillOpen-0.1.8-macOS.zip",
-    "macSize": 89074553,
+    "version": "0.1.9",
+    "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.9/StillOpen-0.1.9-Setup.exe",
+    "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.9/StillOpen-0.1.9-macOS.zip",
+    "macSize": 121657576,
     "macUniversal": true,
-    "size": 131613381,
-    "date": "2026-12-30T03:46:47Z",
-    "notes": "Still Open v0.1.8 is free for Windows 11 and macOS 12 or later on Intel and Apple silicon.\n\n• Day 1 now runs for five minutes. Serve the regulars, finish the sale at your counter and close the store. The last customer arrives after closing.\n• On the first night, someone watches Emily through her bedroom window. The stranger first carries a knife on Day 3.\n• From Day 2 onward, shifts last ten minutes. Watch the aisles, the entrance and the space behind you. The stranger can also come in to shop.\n• Choose how to answer each customer or stay silent. Listen for a warning at the register.\n\nSign in with your Ashbrook account for three personal save slots. The first sign-in requires internet. You can play offline afterward.\n\nThis is an unfinished alpha. The Windows installer is unsigned. The experimental Mac app is unnotarized and has yet to be playtested on a Mac. Unzip it and move Still Open.app to Applications.",
+    "size": 164314076,
+    "date": "2026-12-30T04:30:43Z",
+    "notes": "Still Open v0.1.9 is free for Windows 11 and macOS 12 or later on Intel and Apple silicon.\n\n• Every shift now lasts five minutes. On the first night, the smiling man arrives after you close the store.\n• Each of the 13 regulars has a distinct voice and different conversations across the seven days. Emily speaks your selected reply or answers automatically when the timer runs out.\n• From Day 2 onward, look for the stranger near the entrance, in the aisles and behind the counter. He backs away from the shelves and walks out of sight.\n• Improved lighting at the register and along the outer aisles. Fixed the kitchen shelf lighting and the order of returning customers.\n\nSign in with your Ashbrook account for three personal save slots. The first sign-in requires internet. You can play offline afterward.\n\nThis is an unfinished alpha. The Windows installer is unsigned. The experimental Mac app is unnotarized and has yet to be playtested on a Mac. Unzip it and move Still Open.app to Applications.",
     "history": [
+      {
+        "version": "0.1.9",
+        "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.9/StillOpen-0.1.9-Setup.exe",
+        "macUrl": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.9/StillOpen-0.1.9-macOS.zip",
+        "macSize": 121657576,
+        "macUniversal": true,
+        "size": 164314076,
+        "date": "2026-12-30T04:30:43Z",
+        "notes": "Still Open v0.1.9 is free for Windows 11 and macOS 12 or later on Intel and Apple silicon.\n\n• Every shift now lasts five minutes. On the first night, the smiling man arrives after you close the store.\n• Each of the 13 regulars has a distinct voice and different conversations across the seven days. Emily speaks your selected reply or answers automatically when the timer runs out.\n• From Day 2 onward, look for the stranger near the entrance, in the aisles and behind the counter. He backs away from the shelves and walks out of sight.\n• Improved lighting at the register and along the outer aisles. Fixed the kitchen shelf lighting and the order of returning customers.\n\nSign in with your Ashbrook account for three personal save slots. The first sign-in requires internet. You can play offline afterward.\n\nThis is an unfinished alpha. The Windows installer is unsigned. The experimental Mac app is unnotarized and has yet to be playtested on a Mac. Unzip it and move Still Open.app to Applications."
+      },
       {
         "version": "0.1.8",
         "url": "https://github.com/ITZPUFFY7/Ashbrook-Studios/releases/download/still-open-v0.1.8/StillOpen-0.1.8-Setup.exe",
