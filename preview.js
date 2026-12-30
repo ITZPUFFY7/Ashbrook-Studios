@@ -47,7 +47,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
       await image.evaluate(img => img.decode());
     }
     console.log("Eight gallery images, selection, enlarged view and keyboard controls passed");
-    await p.waitForSelector('main .intro a[href*="StillOpen-0.1.7-macOS.zip"]');
+    await p.waitForSelector('main .intro a[href*="StillOpen-0.1.8-macOS.zip"]');
     if (!(await p.locator("main .intro").innerText()).includes("Intel + Apple silicon")) throw Error("Universal Mac download label missing");
     const olderRelease = p.locator(
       '.versions a[href*="StillOpen-0.1.2-Setup.exe"]',
@@ -59,10 +59,10 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.waitForSelector('.versions a[href*="StillOpen-0.1.6-macOS.zip"]:has-text("macOS (Apple silicon)")');
     if (
       !(await p
-        .locator('main .intro a[href*="StillOpen-0.1.7-Setup.exe"]')
+        .locator('main .intro a[href*="StillOpen-0.1.8-Setup.exe"]')
         .count())
     )
-      throw Error("Main download must point to v0.1.7");
+      throw Error("Main download must point to v0.1.8");
     for (const width of [1360, 390]) {
       await p.setViewportSize({ width, height: 1000 });
       if (
@@ -77,7 +77,7 @@ const server = require("./server").listen(33215, "127.0.0.1");
     await p.locator(".versions summary").press("Enter");
     if (await olderRelease.isVisible()) throw Error("Keyboard collapse failed");
     console.log(
-      "Versions dropdown, v0.1.7 primary and v0.1.2 archived downloads passed",
+      "Versions dropdown, v0.1.8 primary and v0.1.2 archived downloads passed",
     );
     await p.route("**/downloads.json", (route) =>
       route.fulfill({
